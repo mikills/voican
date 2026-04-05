@@ -1,4 +1,5 @@
 import AppKit
+import CoreGraphics
 import SwiftUI
 
 @MainActor
@@ -8,8 +9,141 @@ protocol RecordingHUDControlling {
 }
 
 @MainActor
+protocol HUDDisplaySelecting {
+    func displayFrameForHUD() -> NSRect?
+}
+
+@MainActor
+struct FrontmostAppHUDDisplaySelector: HUDDisplaySelecting {
+    struct ScreenFrame: Equatable {
+        let frame: NSRect
+        let visibleFrame: NSRect
+        let isMain: Bool
+    }
+
+    private struct CandidateWindow {
+        let bounds: NSRect
+    }
+
+    private let frontmostApplicationProvider: () -> NSRunningApplication?
+    private let windowInfoProvider: () -> [[String: Any]]
+    private let screenFramesProvider: () -> [ScreenFrame]
+
+    init(
+        frontmostApplicationProvider: @escaping () -> NSRunningApplication? = {
+            NSWorkspace.shared.frontmostApplication
+        },
+        windowInfoProvider: @escaping () -> [[String: Any]] = {
+            (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]]) ?? []
+        },
+        screenFramesProvider: @escaping () -> [ScreenFrame] = {
+            NSScreen.screens.map { screen in
+                ScreenFrame(
+                    frame: screen.frame,
+                    visibleFrame: screen.visibleFrame,
+                    isMain: screen == NSScreen.main
+                )
+            }
+        }
+    ) {
+        self.frontmostApplicationProvider = frontmostApplicationProvider
+        self.windowInfoProvider = windowInfoProvider
+        self.screenFramesProvider = screenFramesProvider
+    }
+
+    func displayFrameForHUD() -> NSRect? {
+        if let frontmostApp = frontmostApplicationProvider(),
+            let matchedScreen = screenFrame(for: frontmostApp)
+        {
+            return matchedScreen.visibleFrame
+        }
+
+        let screenFrames = screenFramesProvider()
+        return screenFrames.first(where: \.isMain)?.visibleFrame ?? screenFrames.first?.visibleFrame
+    }
+
+    private func screenFrame(for application: NSRunningApplication) -> ScreenFrame? {
+        let screenFrames = screenFramesProvider()
+        guard let mainScreenMaxY = screenFrames.first(where: \.isMain)?.frame.maxY else {
+            return nil
+        }
+        let candidateWindows = windowInfoProvider()
+            .compactMap {
+                candidateWindow(
+                    from: $0,
+                    processIdentifier: application.processIdentifier,
+                    mainScreenMaxY: mainScreenMaxY
+                )
+            }
+
+        guard let dominantWindow = candidateWindows.max(by: { score(for: $0) < score(for: $1) }) else {
+            return nil
+        }
+
+        return screenFrames.max { lhs, rhs in
+            intersectionArea(between: lhs.visibleFrame, and: dominantWindow.bounds)
+                < intersectionArea(between: rhs.visibleFrame, and: dominantWindow.bounds)
+        }
+    }
+
+    private func candidateWindow(
+        from info: [String: Any],
+        processIdentifier: pid_t,
+        mainScreenMaxY: CGFloat
+    ) -> CandidateWindow? {
+        guard let ownerPID = info[kCGWindowOwnerPID as String] as? pid_t,
+            ownerPID == processIdentifier,
+            let bounds = info[kCGWindowBounds as String] as? [String: Any],
+            let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary)
+        else {
+            return nil
+        }
+
+        let boundsRect = NSRect(
+            x: rect.minX,
+            y: mainScreenMaxY - rect.maxY,
+            width: rect.width,
+            height: rect.height
+        )
+        guard boundsRect.width >= 200, boundsRect.height >= 120 else {
+            return nil
+        }
+
+        let layer = info[kCGWindowLayer as String] as? Int ?? 0
+        guard layer == 0 else { return nil }
+
+        return CandidateWindow(bounds: boundsRect)
+    }
+
+    private func score(for candidateWindow: CandidateWindow) -> CGFloat {
+        candidateWindow.bounds.width * candidateWindow.bounds.height
+    }
+
+    private func intersectionArea(between lhs: NSRect, and rhs: NSRect) -> CGFloat {
+        let intersection = lhs.intersection(rhs)
+        guard !intersection.isNull else { return 0 }
+        return intersection.width * intersection.height
+    }
+}
+
+@MainActor
 final class RecordingHUDController: RecordingHUDControlling {
     private var panel: RecordingHUDPanel?
+    private let displaySelector: any HUDDisplaySelecting
+
+    init() {
+        self.displaySelector = FrontmostAppHUDDisplaySelector()
+    }
+
+    init(displaySelector: any HUDDisplaySelecting) {
+        self.displaySelector = displaySelector
+    }
+
+    // Exposed for tests so shell placement assertions do not rely on reflection.
+    var currentPanelFrame: NSRect? { panel?.frame }
+    // Exposed for tests so window-level policy is validated directly.
+    var currentPanelLevel: NSWindow.Level? { panel?.level }
 
     func present(store: AppStore) {
         let panel = panel ?? makePanel(store: store)
@@ -35,7 +169,6 @@ final class RecordingHUDController: RecordingHUDControlling {
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = true
-        panel.hidesOnDeactivate = false
         panel.collectionBehavior = [
             .canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle,
         ]
@@ -46,18 +179,11 @@ final class RecordingHUDController: RecordingHUDControlling {
     }
 
     private func position(_ panel: NSPanel) {
-        let screen = activeScreen() ?? NSScreen.main
-        guard let screen else { return }
+        guard let visibleFrame = displaySelector.displayFrameForHUD() else { return }
 
-        let visibleFrame = screen.visibleFrame
         let x = visibleFrame.maxX - 220 - 20
         let y = visibleFrame.maxY - 110 - 20
         panel.setFrameOrigin(NSPoint(x: x, y: y))
-    }
-
-    private func activeScreen() -> NSScreen? {
-        let mouseLocation = NSEvent.mouseLocation
-        return NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) })
     }
 }
 
