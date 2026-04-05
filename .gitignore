@@ -1,0 +1,16 @@
+# Build artifacts
+.run/
+build/
+/dist
+
+# Xcode
+xcuserdata/
+*.xcscmblueprint
+DerivedData/
+
+# macOS
+.DS_Store
+*.swp
+*~
+
+.claude/

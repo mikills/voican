@@ -1,0 +1,230 @@
+name: Build & Package
+
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release && format('Release {0}', inputs.release_version) || github.workflow }}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Create a GitHub Release from the generated DMG
+        required: true
+        default: false
+        type: boolean
+      release_version:
+        description: Release version without the v prefix (for example 0.1.0)
+        required: false
+        type: string
+      mark_latest:
+        description: Mark this GitHub Release as the latest release
+        required: true
+        default: true
+        type: boolean
+      draft_release:
+        description: Create the GitHub Release as a draft
+        required: true
+        default: false
+        type: boolean
+
+jobs:
+  web:
+    name: Landing Page Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install web dependencies
+        working-directory: www
+        run: bun install --frozen-lockfile
+
+      - name: Validate success run
+        working-directory: www
+        run: bun run check
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Runs on every push and pull request.
+  # Builds the project, runs the test suite, ad-hoc signs the .app, and
+  # uploads a zipped artifact for the package job to consume (retained 1 day).
+  # ─────────────────────────────────────────────────────────────────────────────
+  build:
+    name: Build & Test
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          xcodebuild \
+            -project Voican.xcodeproj \
+            -scheme Voican \
+            -configuration Release \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/derived \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Run tests
+        run: |
+          xcodebuild \
+            -project Voican.xcodeproj \
+            -scheme Voican \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/test-derived \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Ad-hoc sign
+        run: |
+          APP="build/derived/Build/Products/Release/Voican.app"
+          # sign nested components inside-out before signing the outer bundle
+          find "$APP" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.so" \) \
+            -exec codesign --force --sign - {} \;
+          codesign --force --sign - \
+            -i io.voican.Voican \
+            -r='designated => identifier "io.voican.Voican"' \
+            "$APP"
+          xattr -dr com.apple.provenance "$APP" 2>/dev/null || true
+          xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+
+      # zip -y preserves symlinks; -r recurses into the bundle.
+      # this is necessary because the artifact store strips unix permissions
+      # and symlinks from bare directory uploads, which breaks .app bundles.
+      - name: Zip .app for artifact transfer
+        run: |
+          cd build/derived/Build/Products/Release
+          zip -yr Voican.zip Voican.app
+
+      - name: Upload signed .app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Voican-app
+          path: build/derived/Build/Products/Release/Voican.zip
+          retention-days: 1
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Runs ONLY when a commit lands on main (merged PR, direct push, or a manual
+  # workflow_dispatch targeting main). PRs never trigger this job.
+  #
+  # Downloads the bundled WhisperKit small model, copies it into the app's
+  # Resources directory, and packages everything as a single self-contained DMG.
+  # ─────────────────────────────────────────────────────────────────────────────
+  package:
+    name: Bundle Model & Create DMG
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+
+    steps:
+      - name: Download signed .app artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Voican-app
+          path: .
+
+      - name: Unzip .app
+        run: unzip Voican.zip
+
+      - name: Download bundled WhisperKit model
+        run: |
+          # no python required - git sparse-checkout + lfs pulls only the small model folder
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth=1 --no-checkout \
+            https://huggingface.co/argmaxinc/whisperkit-coreml /tmp/wk-repo
+          cd /tmp/wk-repo
+          git sparse-checkout set openai_whisper-small_216MB
+          git checkout HEAD
+          git lfs pull --include="openai_whisper-small_216MB/**"
+          mkdir -p /tmp/wk-models
+          cp -R openai_whisper-small_216MB /tmp/wk-models/
+
+      - name: Bundle model into app Resources
+        run: |
+          MODEL_DIR="/tmp/wk-models/openai_whisper-small_216MB"
+          DEST="Voican.app/Contents/Resources/models/openai_whisper-small_216MB"
+          mkdir -p "$DEST"
+          cp -R "$MODEL_DIR/" "$DEST/"
+
+      # the bundle was modified by adding model files, so it must be re-signed.
+      - name: Re-sign app with bundled model
+        run: |
+          # sign nested components inside-out before signing the outer bundle
+          find Voican.app -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.so" \) \
+            -exec codesign --force --sign - {} \;
+          codesign --force --sign - \
+            -i io.voican.Voican \
+            -r='designated => identifier "io.voican.Voican"' \
+            Voican.app
+          xattr -dr com.apple.provenance Voican.app 2>/dev/null || true
+          xattr -dr com.apple.quarantine Voican.app 2>/dev/null || true
+
+      - name: Create DMG
+        run: |
+          STAGING="dmg-staging"
+          mkdir -p "$STAGING"
+          cp -R Voican.app "$STAGING/"
+          ln -s /Applications "$STAGING/Applications"
+
+          hdiutil create -volname "Voican" \
+            -srcfolder "$STAGING" \
+            -ov -format UDZO \
+            Voican.dmg
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: Voican.dmg
+          path: Voican.dmg
+          retention-days: 30
+
+  release:
+    name: Create GitHub Release
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && inputs.release_version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Validate manual release inputs
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "GitHub Releases can only be created from the main branch." >&2
+            exit 1
+          fi
+
+      - name: Download DMG artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Voican.dmg
+          path: .
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.release_version }}
+          target_commitish: ${{ github.sha }}
+          name: Voican v${{ inputs.release_version }}
+          draft: ${{ inputs.draft_release }}
+          make_latest: ${{ inputs.mark_latest && 'true' || 'false' }}
+          fail_on_unmatched_files: true
+          files: Voican.dmg
+          body: |
+            ## Voican v${{ inputs.release_version }}
+
+            Latest packaged macOS build of Voican.
+
+            Includes:
+            - Voican.app bundled in a DMG
+            - bundled Whisper Small model for local transcription
+
+            Install:
+            - download `Voican.dmg`
+            - drag `Voican.app` into `Applications`

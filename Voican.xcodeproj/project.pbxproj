@@ -1,0 +1,577 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A00000000000000000000223 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000123 /* Assets.xcassets */; };
+		A00000000000000000000201 /* VoicanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000101 /* VoicanApp.swift */; };
+		A00000000000000000000202 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000102 /* AppDelegate.swift */; };
+		A00000000000000000000203 /* AppModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000103 /* AppModels.swift */; };
+		A00000000000000000000204 /* DictationStateMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000104 /* DictationStateMachine.swift */; };
+		A00000000000000000000205 /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000105 /* AppLogger.swift */; };
+		A00000000000000000000206 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000106 /* AppSettings.swift */; };
+		A00000000000000000000207 /* Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000107 /* Permissions.swift */; };
+		A00000000000000000000208 /* AudioCaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000108 /* AudioCaptureService.swift */; };
+		A00000000000000000000209 /* GlobalShortcutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000109 /* GlobalShortcutManager.swift */; };
+		A0000000000000000000020A /* WhisperKitTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000010A /* WhisperKitTranscriber.swift */; };
+		A0000000000000000000020B /* PasteboardInsertionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000010B /* PasteboardInsertionService.swift */; };
+		A0000000000000000000020C /* LaunchAtLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000010C /* LaunchAtLoginService.swift */; };
+		A0000000000000000000020D /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000010D /* AppStore.swift */; };
+		A0000000000000000000020F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000010F /* SettingsView.swift */; };
+		A00000000000000000000210 /* RecordingHUDController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000110 /* RecordingHUDController.swift */; };
+		A00000000000000000000217 /* ClipboardNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000117 /* ClipboardNotificationService.swift */; };
+		A00000000000000000000219 /* ModelDownloadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000119 /* ModelDownloadService.swift */; };
+		A0000000000000000000021C /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011C /* SettingsWindowController.swift */; };
+		A00000000000000000000215 /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000115 /* StatusBarController.swift */; };
+		A0000000000000000000021E /* PreservedRecordingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011E /* PreservedRecordingStore.swift */; };
+		A0000000000000000000021F /* ModelDownloadCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011F /* ModelDownloadCoordinator.swift */; };
+		A00000000000000000000220 /* AccessibilityPermissionMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000122 /* AccessibilityPermissionMonitor.swift */; };
+		A00000000000000000000224 /* SettingsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000124 /* SettingsCoordinator.swift */; };
+		A00000000000000000000225 /* ModelLifecycleCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000125 /* ModelLifecycleCoordinator.swift */; };
+		A00000000000000000000226 /* PermissionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000126 /* PermissionCoordinator.swift */; };
+		A00000000000000000000227 /* DictationFlowCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000127 /* DictationFlowCoordinator.swift */; };
+		A00000000000000000000228 /* DictationFlowCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000128 /* DictationFlowCoordinatorTests.swift */; };
+		A00000000000000000000229 /* TestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000129 /* TestHelpers.swift */; };
+		A00000000000000000000231 /* AppBootstrapCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000012A /* AppBootstrapCoordinator.swift */; };
+		A00000000000000000000232 /* AppShellCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000012B /* AppShellCoordinator.swift */; };
+		A00000000000000000000233 /* AppBootstrapCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000012C /* AppBootstrapCoordinatorTests.swift */; };
+		A00000000000000000000234 /* AppShellCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000012D /* AppShellCoordinatorTests.swift */; };
+		A00000000000000000000235 /* AppRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000012E /* AppRuntime.swift */; };
+		A00000000000000000000236 /* AudioCaptureServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000012F /* AudioCaptureServiceTests.swift */; };
+		A00000000000000000000237 /* StatusBarControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000130 /* StatusBarControllerTests.swift */; };
+		A00000000000000000000238 /* SettingsCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000131 /* SettingsCoordinatorTests.swift */; };
+		A00000000000000000000239 /* AppRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000132 /* AppRuntimeTests.swift */; };
+		A00000000000000000000211 /* DictationStateMachineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000111 /* DictationStateMachineTests.swift */; };
+		A00000000000000000000212 /* AppSettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000112 /* AppSettingsStoreTests.swift */; };
+		A00000000000000000000213 /* InsertionDecisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000113 /* InsertionDecisionTests.swift */; };
+		A00000000000000000000214 /* ErrorDescriptorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000114 /* ErrorDescriptorTests.swift */; };
+		A00000000000000000000216 /* AppStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000116 /* AppStoreTests.swift */; };
+		A00000000000000000000218 /* ClipboardNotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000118 /* ClipboardNotificationServiceTests.swift */; };
+		A0000000000000000000021A /* GlobalShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011A /* GlobalShortcutTests.swift */; };
+		A0000000000000000000021B /* TranscriptionResultTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011B /* TranscriptionResultTests.swift */; };
+		A0000000000000000000021D /* PasteboardInsertionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011D /* PasteboardInsertionServiceTests.swift */; };
+		A00000000000000000000230 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000711 /* WhisperKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A00000000000000000000460 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000401;
+			remoteInfo = Voican;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000101 /* VoicanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicanApp.swift; sourceTree = "<group>"; };
+		A00000000000000000000102 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		A00000000000000000000103 /* AppModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModels.swift; sourceTree = "<group>"; };
+		A00000000000000000000104 /* DictationStateMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationStateMachine.swift; sourceTree = "<group>"; };
+		A00000000000000000000105 /* AppLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLogger.swift; sourceTree = "<group>"; };
+		A00000000000000000000106 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		A00000000000000000000107 /* Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Permissions.swift; sourceTree = "<group>"; };
+		A00000000000000000000108 /* AudioCaptureService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCaptureService.swift; sourceTree = "<group>"; };
+		A00000000000000000000109 /* GlobalShortcutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalShortcutManager.swift; sourceTree = "<group>"; };
+		A0000000000000000000010A /* WhisperKitTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperKitTranscriber.swift; sourceTree = "<group>"; };
+		A0000000000000000000010B /* PasteboardInsertionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteboardInsertionService.swift; sourceTree = "<group>"; };
+		A0000000000000000000010C /* LaunchAtLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginService.swift; sourceTree = "<group>"; };
+		A0000000000000000000010D /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		A0000000000000000000010F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A00000000000000000000110 /* RecordingHUDController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingHUDController.swift; sourceTree = "<group>"; };
+		A00000000000000000000115 /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
+		A00000000000000000000117 /* ClipboardNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardNotificationService.swift; sourceTree = "<group>"; };
+		A00000000000000000000119 /* ModelDownloadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloadService.swift; sourceTree = "<group>"; };
+		A0000000000000000000011C /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
+		A0000000000000000000011E /* PreservedRecordingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreservedRecordingStore.swift; sourceTree = "<group>"; };
+		A0000000000000000000011F /* ModelDownloadCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloadCoordinator.swift; sourceTree = "<group>"; };
+		A00000000000000000000122 /* AccessibilityPermissionMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityPermissionMonitor.swift; sourceTree = "<group>"; };
+		A00000000000000000000124 /* SettingsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCoordinator.swift; sourceTree = "<group>"; };
+		A00000000000000000000125 /* ModelLifecycleCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelLifecycleCoordinator.swift; sourceTree = "<group>"; };
+		A00000000000000000000126 /* PermissionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionCoordinator.swift; sourceTree = "<group>"; };
+		A00000000000000000000127 /* DictationFlowCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationFlowCoordinator.swift; sourceTree = "<group>"; };
+		A00000000000000000000128 /* DictationFlowCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationFlowCoordinatorTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000129 /* TestHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestHelpers.swift; sourceTree = "<group>"; };
+		A0000000000000000000012A /* AppBootstrapCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBootstrapCoordinator.swift; sourceTree = "<group>"; };
+		A0000000000000000000012B /* AppShellCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellCoordinator.swift; sourceTree = "<group>"; };
+		A0000000000000000000012C /* AppBootstrapCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBootstrapCoordinatorTests.swift; sourceTree = "<group>"; };
+		A0000000000000000000012D /* AppShellCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellCoordinatorTests.swift; sourceTree = "<group>"; };
+		A0000000000000000000012E /* AppRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRuntime.swift; sourceTree = "<group>"; };
+		A0000000000000000000012F /* AudioCaptureServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCaptureServiceTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000130 /* StatusBarControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarControllerTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000131 /* SettingsCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCoordinatorTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000132 /* AppRuntimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRuntimeTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000111 /* DictationStateMachineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationStateMachineTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000112 /* AppSettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsStoreTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000113 /* InsertionDecisionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsertionDecisionTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000114 /* ErrorDescriptorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorDescriptorTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000116 /* AppStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000118 /* ClipboardNotificationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardNotificationServiceTests.swift; sourceTree = "<group>"; };
+		A0000000000000000000011A /* GlobalShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalShortcutTests.swift; sourceTree = "<group>"; };
+		A0000000000000000000011B /* TranscriptionResultTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionResultTests.swift; sourceTree = "<group>"; };
+		A0000000000000000000011D /* PasteboardInsertionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteboardInsertionServiceTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000120 /* Voican.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Voican.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000121 /* VoicanTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VoicanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000123 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A00000000000000000000302 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000230 /* WhisperKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A00000000000000000000312 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A00000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000004 /* Voican */,
+				A00000000000000000000005 /* VoicanTests */,
+				A00000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A00000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000120 /* Voican.app */,
+				A00000000000000000000121 /* VoicanTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A00000000000000000000004 /* Voican */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000101 /* VoicanApp.swift */,
+				A00000000000000000000102 /* AppDelegate.swift */,
+				A00000000000000000000103 /* AppModels.swift */,
+				A00000000000000000000104 /* DictationStateMachine.swift */,
+				A00000000000000000000105 /* AppLogger.swift */,
+				A00000000000000000000106 /* AppSettings.swift */,
+				A00000000000000000000107 /* Permissions.swift */,
+				A00000000000000000000108 /* AudioCaptureService.swift */,
+				A00000000000000000000109 /* GlobalShortcutManager.swift */,
+				A0000000000000000000010A /* WhisperKitTranscriber.swift */,
+				A0000000000000000000010B /* PasteboardInsertionService.swift */,
+				A0000000000000000000010C /* LaunchAtLoginService.swift */,
+				A0000000000000000000010D /* AppStore.swift */,
+				A0000000000000000000010F /* SettingsView.swift */,
+				A00000000000000000000110 /* RecordingHUDController.swift */,
+				A00000000000000000000115 /* StatusBarController.swift */,
+				A00000000000000000000117 /* ClipboardNotificationService.swift */,
+				A00000000000000000000119 /* ModelDownloadService.swift */,
+				A0000000000000000000011E /* PreservedRecordingStore.swift */,
+				A0000000000000000000011F /* ModelDownloadCoordinator.swift */,
+				A00000000000000000000122 /* AccessibilityPermissionMonitor.swift */,
+				A00000000000000000000124 /* SettingsCoordinator.swift */,
+				A00000000000000000000125 /* ModelLifecycleCoordinator.swift */,
+				A00000000000000000000126 /* PermissionCoordinator.swift */,
+				A0000000000000000000012A /* AppBootstrapCoordinator.swift */,
+				A0000000000000000000012B /* AppShellCoordinator.swift */,
+				A0000000000000000000012E /* AppRuntime.swift */,
+				A00000000000000000000127 /* DictationFlowCoordinator.swift */,
+				A0000000000000000000011C /* SettingsWindowController.swift */,
+				A00000000000000000000123 /* Assets.xcassets */,
+			);
+			path = Voican;
+			sourceTree = "<group>";
+		};
+		A00000000000000000000005 /* VoicanTests */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000111 /* DictationStateMachineTests.swift */,
+				A00000000000000000000112 /* AppSettingsStoreTests.swift */,
+				A00000000000000000000113 /* InsertionDecisionTests.swift */,
+				A00000000000000000000114 /* ErrorDescriptorTests.swift */,
+				A00000000000000000000116 /* AppStoreTests.swift */,
+				A00000000000000000000118 /* ClipboardNotificationServiceTests.swift */,
+				A0000000000000000000011A /* GlobalShortcutTests.swift */,
+				A0000000000000000000011B /* TranscriptionResultTests.swift */,
+				A0000000000000000000011D /* PasteboardInsertionServiceTests.swift */,
+				A00000000000000000000128 /* DictationFlowCoordinatorTests.swift */,
+				A00000000000000000000129 /* TestHelpers.swift */,
+				A0000000000000000000012C /* AppBootstrapCoordinatorTests.swift */,
+				A0000000000000000000012D /* AppShellCoordinatorTests.swift */,
+				A0000000000000000000012F /* AudioCaptureServiceTests.swift */,
+				A00000000000000000000130 /* StatusBarControllerTests.swift */,
+				A00000000000000000000131 /* SettingsCoordinatorTests.swift */,
+				A00000000000000000000132 /* AppRuntimeTests.swift */,
+			);
+			path = VoicanTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00000000000000000000401 /* Voican */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000611 /* Build configuration list for PBXNativeTarget "Voican" */;
+			buildPhases = (
+				A00000000000000000000301 /* Sources */,
+				A00000000000000000000302 /* Frameworks */,
+				A00000000000000000000303 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Voican;
+			packageProductDependencies = (
+				A00000000000000000000711 /* WhisperKit */,
+			);
+			productName = Voican;
+			productReference = A00000000000000000000120 /* Voican.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A00000000000000000000402 /* VoicanTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000621 /* Build configuration list for PBXNativeTarget "VoicanTests" */;
+			buildPhases = (
+				A00000000000000000000311 /* Sources */,
+				A00000000000000000000312 /* Frameworks */,
+				A00000000000000000000313 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A00000000000000000000452 /* PBXTargetDependency */,
+			);
+			name = VoicanTests;
+			packageProductDependencies = (
+			);
+			productName = VoicanTests;
+			productReference = A00000000000000000000121 /* VoicanTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					A00000000000000000000401 = {
+						CreatedOnToolsVersion = 26.0.1;
+					};
+					A00000000000000000000402 = {
+						CreatedOnToolsVersion = 26.0.1;
+						TestTargetID = A00000000000000000000401;
+					};
+				};
+			};
+			buildConfigurationList = A00000000000000000000601 /* Build configuration list for PBXProject "Voican" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A00000000000000000000002;
+			packageReferences = (
+				A00000000000000000000701 /* XCRemoteSwiftPackageReference "WhisperKit" */,
+			);
+			productRefGroup = A00000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A00000000000000000000401 /* Voican */,
+				A00000000000000000000402 /* VoicanTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A00000000000000000000303 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000223 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A00000000000000000000313 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A00000000000000000000301 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000201 /* VoicanApp.swift in Sources */,
+				A00000000000000000000202 /* AppDelegate.swift in Sources */,
+				A00000000000000000000203 /* AppModels.swift in Sources */,
+				A00000000000000000000204 /* DictationStateMachine.swift in Sources */,
+				A00000000000000000000205 /* AppLogger.swift in Sources */,
+				A00000000000000000000206 /* AppSettings.swift in Sources */,
+				A00000000000000000000207 /* Permissions.swift in Sources */,
+				A00000000000000000000208 /* AudioCaptureService.swift in Sources */,
+				A00000000000000000000209 /* GlobalShortcutManager.swift in Sources */,
+				A0000000000000000000020A /* WhisperKitTranscriber.swift in Sources */,
+				A0000000000000000000020B /* PasteboardInsertionService.swift in Sources */,
+				A0000000000000000000020C /* LaunchAtLoginService.swift in Sources */,
+				A0000000000000000000020D /* AppStore.swift in Sources */,
+				A0000000000000000000020F /* SettingsView.swift in Sources */,
+				A00000000000000000000210 /* RecordingHUDController.swift in Sources */,
+				A00000000000000000000215 /* StatusBarController.swift in Sources */,
+				A00000000000000000000217 /* ClipboardNotificationService.swift in Sources */,
+				A00000000000000000000219 /* ModelDownloadService.swift in Sources */,
+				A0000000000000000000021E /* PreservedRecordingStore.swift in Sources */,
+				A0000000000000000000021F /* ModelDownloadCoordinator.swift in Sources */,
+				A00000000000000000000220 /* AccessibilityPermissionMonitor.swift in Sources */,
+				A00000000000000000000224 /* SettingsCoordinator.swift in Sources */,
+				A00000000000000000000225 /* ModelLifecycleCoordinator.swift in Sources */,
+				A00000000000000000000226 /* PermissionCoordinator.swift in Sources */,
+				A00000000000000000000231 /* AppBootstrapCoordinator.swift in Sources */,
+				A00000000000000000000232 /* AppShellCoordinator.swift in Sources */,
+				A00000000000000000000235 /* AppRuntime.swift in Sources */,
+				A00000000000000000000227 /* DictationFlowCoordinator.swift in Sources */,
+				A0000000000000000000021C /* SettingsWindowController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A00000000000000000000311 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000211 /* DictationStateMachineTests.swift in Sources */,
+				A00000000000000000000212 /* AppSettingsStoreTests.swift in Sources */,
+				A00000000000000000000213 /* InsertionDecisionTests.swift in Sources */,
+				A00000000000000000000214 /* ErrorDescriptorTests.swift in Sources */,
+				A00000000000000000000216 /* AppStoreTests.swift in Sources */,
+				A00000000000000000000218 /* ClipboardNotificationServiceTests.swift in Sources */,
+				A0000000000000000000021A /* GlobalShortcutTests.swift in Sources */,
+				A0000000000000000000021B /* TranscriptionResultTests.swift in Sources */,
+				A0000000000000000000021D /* PasteboardInsertionServiceTests.swift in Sources */,
+				A00000000000000000000228 /* DictationFlowCoordinatorTests.swift in Sources */,
+				A00000000000000000000229 /* TestHelpers.swift in Sources */,
+				A00000000000000000000233 /* AppBootstrapCoordinatorTests.swift in Sources */,
+				A00000000000000000000234 /* AppShellCoordinatorTests.swift in Sources */,
+				A00000000000000000000236 /* AudioCaptureServiceTests.swift in Sources */,
+				A00000000000000000000237 /* StatusBarControllerTests.swift in Sources */,
+				A00000000000000000000238 /* SettingsCoordinatorTests.swift in Sources */,
+				A00000000000000000000239 /* AppRuntimeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A00000000000000000000452 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000401 /* Voican */;
+			targetProxy = A00000000000000000000460 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A00000000000000000000701 /* XCRemoteSwiftPackageReference "WhisperKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/argmaxinc/WhisperKit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCBuildConfiguration section */
+		A00000000000000000000501 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A00000000000000000000502 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A00000000000000000000511 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Voican;
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Voican records microphone audio locally so it can transcribe and insert dictated text.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.voican.Voican;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 6;
+			};
+			name = Debug;
+		};
+		A00000000000000000000512 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Voican;
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Voican records microphone audio locally so it can transcribe and insert dictated text.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.voican.Voican;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 6;
+			};
+			name = Release;
+		};
+		A00000000000000000000521 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/../Frameworks",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.voican.VoicanTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Voican.app/Contents/MacOS/Voican";
+			};
+			name = Debug;
+		};
+		A00000000000000000000522 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/../Frameworks",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.voican.VoicanTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Voican.app/Contents/MacOS/Voican";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A00000000000000000000601 /* Build configuration list for PBXProject "Voican" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000501 /* Debug */,
+				A00000000000000000000502 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00000000000000000000611 /* Build configuration list for PBXNativeTarget "Voican" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000511 /* Debug */,
+				A00000000000000000000512 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00000000000000000000621 /* Build configuration list for PBXNativeTarget "VoicanTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000521 /* Debug */,
+				A00000000000000000000522 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A00000000000000000000711 /* WhisperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000000000000000000701 /* XCRemoteSwiftPackageReference "WhisperKit" */;
+			productName = WhisperKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A00000000000000000000001 /* Project object */;
+}
