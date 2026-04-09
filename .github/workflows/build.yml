@@ -174,7 +174,8 @@ jobs:
           p12_file: /tmp/cert.p12
           p12_password: ${{ secrets.APPLE_SIGNING_CERT_PASSWORD }}
           sign_args: |
-            --code-signature-flags runtime
+            --code-signature-flags
+            runtime
 
       - name: Verify code signature
         run: |
