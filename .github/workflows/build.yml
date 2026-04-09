@@ -36,10 +36,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
 
       - name: Install web dependencies
         working-directory: www
@@ -51,15 +51,15 @@ jobs:
 
   # ─────────────────────────────────────────────────────────────────────────────
   # Runs on every push and pull request.
-  # Builds the project, runs the test suite, ad-hoc signs the .app, and
-  # uploads a zipped artifact for the package job to consume (retained 1 day).
+  # Builds the project unsigned, runs the test suite, and uploads a zipped
+  # artifact for the package job to consume (retained 1 day).
   # ─────────────────────────────────────────────────────────────────────────────
   build:
     name: Build & Test
     runs-on: macos-15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Build
         run: |
@@ -82,19 +82,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             test
 
-      - name: Ad-hoc sign
-        run: |
-          APP="build/derived/Build/Products/Release/Voican.app"
-          # sign nested components inside-out before signing the outer bundle
-          find "$APP" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.so" \) \
-            -exec codesign --force --sign - {} \;
-          codesign --force --sign - \
-            -i io.voican.Voican \
-            -r='designated => identifier "io.voican.Voican"' \
-            "$APP"
-          xattr -dr com.apple.provenance "$APP" 2>/dev/null || true
-          xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
-
       # zip -y preserves symlinks; -r recurses into the bundle.
       # this is necessary because the artifact store strips unix permissions
       # and symlinks from bare directory uploads, which breaks .app bundles.
@@ -103,8 +90,8 @@ jobs:
           cd build/derived/Build/Products/Release
           zip -yr Voican.zip Voican.app
 
-      - name: Upload signed .app
-        uses: actions/upload-artifact@v4
+      - name: Upload unsigned .app
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Voican-app
           path: build/derived/Build/Products/Release/Voican.zip
@@ -114,18 +101,20 @@ jobs:
   # Runs ONLY when a commit lands on main (merged PR, direct push, or a manual
   # workflow_dispatch targeting main). PRs never trigger this job.
   #
-  # Downloads the bundled WhisperKit small model, copies it into the app's
-  # Resources directory, and packages everything as a single self-contained DMG.
+  # Downloads the unsigned app, bundles the WhisperKit model, signs with
+  # Developer ID, notarises, staples, and packages as a DMG.
   # ─────────────────────────────────────────────────────────────────────────────
   package:
-    name: Bundle Model & Create DMG
+    name: Sign, Notarise & Create DMG
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: macos-15
 
     steps:
-      - name: Download signed .app artifact
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Download unsigned .app artifact
+        uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.1
         with:
           name: Voican-app
           path: .
@@ -152,18 +141,45 @@ jobs:
           mkdir -p "$DEST"
           cp -R "$MODEL_DIR/" "$DEST/"
 
-      # the bundle was modified by adding model files, so it must be re-signed.
-      - name: Re-sign app with bundled model
+      # ── Developer ID signing, notarisation & stapling  ---
+      # Signing happens AFTER the model is bundled so nothing invalidates
+      # the code signature. Hardened runtime is required for notarisation.
+
+      - name: Prepare signing credentials
+        env:
+          P12_B64: ${{ secrets.APPLE_SIGNING_CERT_P12_B64 }}
+          ASC_KEY_ID: ${{ secrets.APPLE_APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.APPLE_APP_STORE_CONNECT_KEY_P8 }}
         run: |
-          # sign nested components inside-out before signing the outer bundle
-          find Voican.app -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.so" \) \
-            -exec codesign --force --sign - {} \;
-          codesign --force --sign - \
-            -i io.voican.Voican \
-            -r='designated => identifier "io.voican.Voican"' \
-            Voican.app
-          xattr -dr com.apple.provenance Voican.app 2>/dev/null || true
-          xattr -dr com.apple.quarantine Voican.app 2>/dev/null || true
+          echo "$P12_B64" | base64 --decode > /tmp/cert.p12
+
+          # Build the rcodesign API key JSON file for notarisation.
+          # Uses python to safely serialise the .p8 key (which contains newlines).
+          python3 -c "
+          import json, os
+          obj = {
+              'key_id': os.environ['ASC_KEY_ID'],
+              'issuer_id': os.environ['ASC_ISSUER_ID'],
+              'key': os.environ['ASC_KEY_P8'],
+          }
+          with open('/tmp/asc-key.json', 'w') as f:
+              json.dump(obj, f)
+          "
+
+      - name: Sign app with Developer ID
+        uses: indygreg/apple-code-sign-action@44d0985b7f4363198e80b6fea63ac3e9dd3e9957 # v1.1
+        with:
+          input_path: Voican.app
+          p12_file: /tmp/cert.p12
+          p12_password: ${{ secrets.APPLE_SIGNING_CERT_PASSWORD }}
+          sign_args: |
+            --code-signature-flags runtime
+
+      - name: Verify code signature
+        run: |
+          codesign --verify --deep --strict --verbose=2 Voican.app
+          echo "Code signature verified."
 
       - name: Create DMG
         run: |
@@ -177,8 +193,26 @@ jobs:
             -ov -format UDZO \
             Voican.dmg
 
+      - name: Notarise and staple DMG
+        uses: indygreg/apple-code-sign-action@44d0985b7f4363198e80b6fea63ac3e9dd3e9957 # v1.1
+        with:
+          input_path: Voican.dmg
+          sign: false
+          notarize: true
+          staple: true
+          app_store_connect_api_key_json_file: /tmp/asc-key.json
+
+      - name: Verify notarised DMG
+        run: |
+          spctl --assess --type exec --verbose=4 Voican.app
+          spctl --assess --type open --verbose=4 Voican.dmg
+
+      - name: Clean up secrets
+        if: always()
+        run: rm -f /tmp/cert.p12 /tmp/asc-key.json
+
       - name: Upload DMG
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Voican.dmg
           path: Voican.dmg
@@ -201,13 +235,13 @@ jobs:
           fi
 
       - name: Download DMG artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.1
         with:
           name: Voican.dmg
           path: .
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@153bb8e04406b158c6c84fc1615b65b24149a1fe # v2
         with:
           tag_name: v${{ inputs.release_version }}
           target_commitish: ${{ github.sha }}
