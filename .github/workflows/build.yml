@@ -149,23 +149,11 @@ jobs:
         env:
           P12_B64: ${{ secrets.APPLE_SIGNING_CERT_P12_B64 }}
           ASC_KEY_ID: ${{ secrets.APPLE_APP_STORE_CONNECT_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.APPLE_APP_STORE_CONNECT_KEY_P8 }}
         run: |
           echo "$P12_B64" | base64 --decode > /tmp/cert.p12
-
-          # Build the rcodesign API key JSON file for notarisation.
-          # Uses python to safely serialise the .p8 key (which contains newlines).
-          python3 -c "
-          import json, os
-          obj = {
-              'key_id': os.environ['ASC_KEY_ID'],
-              'issuer_id': os.environ['ASC_ISSUER_ID'],
-              'private_key': os.environ['ASC_KEY_P8'],
-          }
-          with open('/tmp/asc-key.json', 'w') as f:
-              json.dump(obj, f)
-          "
+          mkdir -p private_keys
+          printf '%s' "$ASC_KEY_P8" > "private_keys/AuthKey_${ASC_KEY_ID}.p8"
 
       - name: Sign app with Developer ID
         uses: indygreg/apple-code-sign-action@44d0985b7f4363198e80b6fea63ac3e9dd3e9957 # v1.1
@@ -201,7 +189,8 @@ jobs:
           sign: false
           notarize: true
           staple: true
-          app_store_connect_api_key_json_file: /tmp/asc-key.json
+          app_store_connect_api_issuer: ${{ secrets.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
+          app_store_connect_api_key: ${{ secrets.APPLE_APP_STORE_CONNECT_KEY_ID }}
 
       - name: Verify notarised DMG
         run: |
@@ -210,7 +199,7 @@ jobs:
 
       - name: Clean up secrets
         if: always()
-        run: rm -f /tmp/cert.p12 /tmp/asc-key.json
+        run: rm -f /tmp/cert.p12 "private_keys/AuthKey_${{ secrets.APPLE_APP_STORE_CONNECT_KEY_ID }}.p8"
 
       - name: Upload DMG
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
