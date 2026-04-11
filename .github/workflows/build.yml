@@ -148,25 +148,10 @@ jobs:
       - name: Prepare signing credentials
         env:
           P12_B64: ${{ secrets.APPLE_SIGNING_CERT_P12_B64 }}
-          ASC_KEY_ID: ${{ secrets.APPLE_APP_STORE_CONNECT_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.APPLE_APP_STORE_CONNECT_KEY_P8 }}
         run: |
           echo "$P12_B64" | base64 --decode > /tmp/cert.p12
-
           printf '%s' "$ASC_KEY_P8" > /tmp/asc-key.p8
-
-          curl -L -o /tmp/apple-codesign.tar.gz \
-            "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.28.0/apple-codesign-0.28.0-macos-universal.tar.gz"
-          mkdir -p /tmp/rcodesign
-          tar xzf /tmp/apple-codesign.tar.gz -C /tmp/rcodesign
-
-          /tmp/rcodesign/apple-codesign-0.28.0-macos-universal/rcodesign \
-            encode-app-store-connect-api-key \
-            -o /tmp/asc-key.json \
-            "$ASC_ISSUER_ID" \
-            "$ASC_KEY_ID" \
-            /tmp/asc-key.p8
 
       - name: Sign app with Developer ID
         uses: indygreg/apple-code-sign-action@44d0985b7f4363198e80b6fea63ac3e9dd3e9957 # v1.1
@@ -196,13 +181,18 @@ jobs:
             Voican.dmg
 
       - name: Notarise and staple DMG
-        uses: indygreg/apple-code-sign-action@44d0985b7f4363198e80b6fea63ac3e9dd3e9957 # v1.1
-        with:
-          input_path: Voican.dmg
-          sign: false
-          notarize: true
-          staple: true
-          app_store_connect_api_key_json_file: /tmp/asc-key.json
+        env:
+          ASC_KEY_ID: ${{ secrets.APPLE_APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          xcrun notarytool submit \
+            --issuer "$ASC_ISSUER_ID" \
+            --key-id "$ASC_KEY_ID" \
+            --key /tmp/asc-key.p8 \
+            --wait \
+            Voican.dmg
+
+          xcrun stapler staple Voican.dmg
 
       - name: Verify notarised DMG
         run: |
@@ -211,7 +201,7 @@ jobs:
 
       - name: Clean up secrets
         if: always()
-        run: rm -rf /tmp/cert.p12 /tmp/asc-key.p8 /tmp/asc-key.json /tmp/apple-codesign.tar.gz /tmp/rcodesign
+        run: rm -f /tmp/cert.p12 /tmp/asc-key.p8
 
       - name: Upload DMG
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
