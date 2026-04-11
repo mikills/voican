@@ -161,7 +161,7 @@ jobs:
           obj = {
               'key_id': os.environ['ASC_KEY_ID'],
               'issuer_id': os.environ['ASC_ISSUER_ID'],
-              'key': os.environ['ASC_KEY_P8'],
+              'private_key': os.environ['ASC_KEY_P8'],
           }
           with open('/tmp/asc-key.json', 'w') as f:
               json.dump(obj, f)
