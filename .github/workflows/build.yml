@@ -197,7 +197,7 @@ jobs:
       - name: Verify notarised DMG
         run: |
           spctl --assess --type exec --verbose=4 Voican.app
-          spctl --assess --type open --verbose=4 Voican.dmg
+          xcrun stapler validate Voican.dmg
 
       - name: Clean up secrets
         if: always()
