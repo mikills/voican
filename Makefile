@@ -10,8 +10,9 @@ APP_PATH := $(BUILD_DERIVED_DATA)/Build/Products/$(CONFIGURATION)/Voican.app
 APP_BINARY_MATCH := Voican.app/Contents/MacOS/Voican
 STAGED_APP_DIR := $(CURDIR)/.run
 STAGED_APP_PATH := $(STAGED_APP_DIR)/Voican.app
+NOTARY_PROFILE ?= voican-notary
 
-.PHONY: help build stage-app open run relaunch test kill loc
+.PHONY: help build stage-app open run relaunch test kill loc notary-history
 
 help:
 	@echo "Targets:"
@@ -22,6 +23,13 @@ help:
 	@echo "  make relaunch       Alias for make open"
 	@echo "  make test           Run the macOS test suite"
 	@echo "  make kill           Stop a running Voican instance"
+	@echo "  make notary-history Show recent Developer ID notarization submissions"
+	@echo ""
+	@echo "One-time notary setup (stores App Store Connect API key in the keychain):"
+	@echo "  xcrun notarytool store-credentials $(NOTARY_PROFILE) \\"
+	@echo "    --key /path/to/AuthKey_XXXXXXXXXX.p8 \\"
+	@echo "    --key-id XXXXXXXXXX \\"
+	@echo "    --issuer 00000000-0000-0000-0000-000000000000"
 
 build:
 	$(XCODEBUILD) \
@@ -66,3 +74,6 @@ kill:
 
 loc:
 	cloc . --exclude-dir=node_modules,dist,build,.git,.next,.run
+
+notary-history:
+	xcrun notarytool history --keychain-profile $(NOTARY_PROFILE)
