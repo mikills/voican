@@ -231,6 +231,12 @@ final class AppStore {
                     self?.refreshModelDownloadStatuses()
                 }
             },
+            warmupModelIfAvailable: { [weak self] model in
+                Task { @MainActor [weak self] in
+                    guard let self, self.isModelAvailable(model) else { return }
+                    self.modelLifecycleCoordinator.warmup(model: model)
+                }
+            },
             presentFailure: { [weak self] failure in
                 Task { @MainActor [weak self] in
                     self?.presentFailure(failure)
@@ -271,6 +277,7 @@ final class AppStore {
         updateSettings {
             $0.selectedModel = model
         }
+        modelLifecycleCoordinator.warmup(model: model)
     }
 
     func isModelAvailable(_ model: ModelChoice) -> Bool {

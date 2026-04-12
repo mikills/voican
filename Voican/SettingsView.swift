@@ -60,37 +60,40 @@ struct SettingsView: View {
 
                 DisclosureGroup("Downloads and Warmup") {
                     VStack(alignment: .leading, spacing: 10) {
-                        if store.settings.selectedModel == .whisperSmall
-                            && store.smallModelDownloadStatus != .downloaded
-                        {
-                            Text(
-                                "This build does not currently include the bundled Whisper Small model. Download it once below to enable local transcription."
-                            )
+                        switch store.settings.selectedModel {
+                        case .whisperSmall:
+                            if store.smallModelDownloadStatus != .downloaded {
+                                Text(
+                                    "This build does not currently include the bundled Whisper Small model. Download it once below to enable local transcription."
+                                )
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+
+                                modelDownloadControls(
+                                    title: "Whisper Small",
+                                    status: store.smallModelDownloadStatus,
+                                    downloadTitle: "Download Whisper Small",
+                                    onDownload: store.downloadSmallModel,
+                                    onCancel: store.cancelSmallModelDownload,
+                                    helpText:
+                                        "Packaged releases bundle this model. Local debug builds may need this one-time download."
+                                )
+                            }
+                        case .whisperLargeV3Turbo:
+                            if store.largeModelDownloadStatus != .downloaded {
+                                modelDownloadControls(
+                                    title: "Whisper Large v3 Turbo",
+                                    status: store.largeModelDownloadStatus,
+                                    downloadTitle: "Download Large Model",
+                                    onDownload: store.downloadLargeModel,
+                                    onCancel: store.cancelLargeModelDownload
+                                )
+                            }
+                        }
+
+                        Text("Warm up only loads the selected local model into memory. It does not start a download.")
                             .font(.caption)
-                            .foregroundStyle(.orange)
-                        }
-
-                        if store.smallModelDownloadStatus != .downloaded {
-                            modelDownloadControls(
-                                title: "Whisper Small",
-                                status: store.smallModelDownloadStatus,
-                                downloadTitle: "Download Whisper Small",
-                                onDownload: store.downloadSmallModel,
-                                onCancel: store.cancelSmallModelDownload,
-                                helpText:
-                                    "Packaged releases bundle this model. Local debug builds may need this one-time download."
-                            )
-                        }
-
-                        if store.largeModelDownloadStatus != .downloaded {
-                            modelDownloadControls(
-                                title: "Whisper Large v3 Turbo",
-                                status: store.largeModelDownloadStatus,
-                                downloadTitle: "Download Large Model",
-                                onDownload: store.downloadLargeModel,
-                                onCancel: store.cancelLargeModelDownload
-                            )
-                        }
+                            .foregroundStyle(.secondary)
 
                         Button("Warm Up Model Now") {
                             store.warmupModelNow()

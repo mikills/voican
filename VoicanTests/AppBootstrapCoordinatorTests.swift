@@ -25,6 +25,7 @@ final class AppBootstrapCoordinatorTests: XCTestCase {
             onShortcut: {},
             refreshPermissionStatuses: { refreshPermissionStatusesCallCount.withLock { $0 += 1 } },
             refreshModelDownloadStatuses: { refreshModelDownloadStatusesCallCount.withLock { $0 += 1 } },
+            warmupModelIfAvailable: { _ in },
             presentFailure: { _ in }
         )
         coordinator.bootstrap(
@@ -33,6 +34,7 @@ final class AppBootstrapCoordinatorTests: XCTestCase {
             onShortcut: {},
             refreshPermissionStatuses: { refreshPermissionStatusesCallCount.withLock { $0 += 1 } },
             refreshModelDownloadStatuses: { refreshModelDownloadStatusesCallCount.withLock { $0 += 1 } },
+            warmupModelIfAvailable: { _ in },
             presentFailure: { _ in }
         )
 
@@ -59,6 +61,7 @@ final class AppBootstrapCoordinatorTests: XCTestCase {
             onShortcut: { shortcutCallCount.withLock { $0 += 1 } },
             refreshPermissionStatuses: {},
             refreshModelDownloadStatuses: {},
+            warmupModelIfAvailable: { _ in },
             presentFailure: { _ in }
         )
 
@@ -89,6 +92,7 @@ final class AppBootstrapCoordinatorTests: XCTestCase {
                 }
             },
             refreshModelDownloadStatuses: {},
+            warmupModelIfAvailable: { _ in },
             presentFailure: { _ in }
         )
 
@@ -109,10 +113,37 @@ final class AppBootstrapCoordinatorTests: XCTestCase {
             onShortcut: {},
             refreshPermissionStatuses: {},
             refreshModelDownloadStatuses: {},
+            warmupModelIfAvailable: { _ in },
             presentFailure: { failure in failures.withLock { $0.append(failure) } }
         )
 
         XCTAssertEqual(failures.value, [.invalidShortcut])
+    }
+
+    func testBootstrapWarmsSelectedModelOnce() {
+        let coordinator = makeBootstrapCoordinator()
+        let warmedModels = Locked<[ModelChoice]>([])
+
+        coordinator.bootstrap(
+            settings: AppSettings(selectedModel: .whisperSmall),
+            onAudioLevel: { _ in },
+            onShortcut: {},
+            refreshPermissionStatuses: {},
+            refreshModelDownloadStatuses: {},
+            warmupModelIfAvailable: { model in warmedModels.withLock { $0.append(model) } },
+            presentFailure: { _ in }
+        )
+        coordinator.bootstrap(
+            settings: AppSettings(selectedModel: .whisperLargeV3Turbo),
+            onAudioLevel: { _ in },
+            onShortcut: {},
+            refreshPermissionStatuses: {},
+            refreshModelDownloadStatuses: {},
+            warmupModelIfAvailable: { model in warmedModels.withLock { $0.append(model) } },
+            presentFailure: { _ in }
+        )
+
+        XCTAssertEqual(warmedModels.value, [.whisperSmall])
     }
 }
 

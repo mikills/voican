@@ -43,6 +43,7 @@ final class AppBootstrapCoordinator {
         onShortcut: @escaping @Sendable () -> Void,
         refreshPermissionStatuses: @escaping @Sendable () -> Void,
         refreshModelDownloadStatuses: @escaping @Sendable () -> Void,
+        warmupModelIfAvailable: @escaping @Sendable (ModelChoice) -> Void,
         presentFailure: @escaping @Sendable (AppFailure) -> Void
     ) {
         guard !didBootstrap else { return }
@@ -70,6 +71,8 @@ final class AppBootstrapCoordinator {
         } catch {
             presentFailure(.invalidShortcut)
         }
+
+        warmupModelIfAvailable(settings.selectedModel)
 
         logger.event(
             .app, "app_launch",
