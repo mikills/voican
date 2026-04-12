@@ -4,12 +4,12 @@ import XCTest
 
 final class ControlledSpeechTranscriber: @unchecked Sendable, SpeechTranscriber {
     var warmupModels: [ModelChoice] = []
-    private var warmupContinuation: CheckedContinuation<Void, Error>?
+    private var warmupContinuations: [CheckedContinuation<Void, Error>] = []
 
     func warmup(model: ModelChoice) async throws {
         warmupModels.append(model)
         try await withCheckedThrowingContinuation { continuation in
-            warmupContinuation = continuation
+            warmupContinuations.append(continuation)
         }
         try Task.checkCancellation()
     }
@@ -25,8 +25,8 @@ final class ControlledSpeechTranscriber: @unchecked Sendable, SpeechTranscriber 
     func cancel() async {}
 
     func completeWarmup() {
-        warmupContinuation?.resume(returning: ())
-        warmupContinuation = nil
+        guard !warmupContinuations.isEmpty else { return }
+        warmupContinuations.removeFirst().resume(returning: ())
     }
 }
 
@@ -182,12 +182,32 @@ final class AppStoreTests: XCTestCase {
         await Task.yield()
 
         store.updateSelectedModel(.whisperLargeV3Turbo)
+        await waitUntil { transcriber.warmupModels == [.whisperSmall, .whisperLargeV3Turbo] }
         transcriber.completeWarmup()
         try? await Task.sleep(for: .milliseconds(10))
 
-        XCTAssertEqual(transcriber.warmupModels, [.whisperSmall])
         XCTAssertEqual(store.settings.selectedModel, .whisperLargeV3Turbo)
-        XCTAssertEqual(store.modelStatus, .idle)
+        XCTAssertEqual(store.modelStatus, .warmingUp)
+    }
+
+    func testUpdateSelectedModelStartsWarmupForNewSelection() async {
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.whisperSmall, .whisperLargeV3Turbo]
+        let transcriber = ControlledSpeechTranscriber()
+        let store = makeStore(
+            transcriber: transcriber,
+            modelDownloadService: downloadService
+        )
+
+        store.updateSelectedModel(.whisperLargeV3Turbo)
+        await waitUntil { transcriber.warmupModels == [.whisperLargeV3Turbo] }
+
+        XCTAssertEqual(store.settings.selectedModel, .whisperLargeV3Turbo)
+        XCTAssertEqual(transcriber.warmupModels, [.whisperLargeV3Turbo])
+        XCTAssertEqual(store.modelStatus, .warmingUp)
+
+        transcriber.completeWarmup()
+        await waitUntil { store.modelStatus == .ready }
     }
 
     func testWarmupFailurePublishesFailedModelStatus() async {
