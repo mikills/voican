@@ -2,6 +2,7 @@
 .run/
 build/
 /dist
+/wip
 
 # Xcode
 xcuserdata/
