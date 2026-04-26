@@ -291,6 +291,153 @@ final class DictationFlowCoordinatorTests: XCTestCase {
         )
     }
 
+    func testLiveModeDispatchesToLiveDictationServiceAndSkipsAudioCapture() async throws {
+        let audioCapture = MockAudioCapturing()
+        let liveService = FakeLiveDictationService()
+        var settings = AppSettings()
+        settings.insertionMode = .live
+        let coordinator = makeCoordinator(
+            settings: settings,
+            audioCapture: audioCapture,
+            liveDictationService: liveService
+        )
+
+        var phases: [DictationPhase] = []
+        coordinator.onPhaseChange = { phases.append($0) }
+
+        coordinator.startDictation(trigger: .menu)
+        await Task.yield()
+        await waitUntil { phases.last == .recording }
+
+        XCTAssertEqual(liveService.startCallCount, 1)
+        XCTAssertEqual(audioCapture.startCallCount, 0)
+
+        coordinator.stopOrCancel(trigger: .menu)
+        await waitUntil { phases.last == .success }
+
+        XCTAssertEqual(liveService.stopCallCount, 1)
+        XCTAssertEqual(audioCapture.stopCallCount, 0)
+    }
+
+    func testLiveSessionStopsLiveServiceEvenIfInsertionModeChangesMidSession() async throws {
+        let audioCapture = MockAudioCapturing()
+        let transcriber = FakeSpeechTranscriber()
+        let liveService = FakeLiveDictationService()
+        var settings = AppSettings()
+        settings.insertionMode = .live
+        let logger = AppLogger()
+        let modelLifecycleCoordinator = ModelLifecycleCoordinator(
+            transcriber: transcriber,
+            logger: logger,
+            downloadService: FakeModelDownloadService()
+        )
+        let coordinator = DictationFlowCoordinator(
+            audioCapture: audioCapture,
+            transcriber: transcriber,
+            inserter: FakeTextInserter(),
+            clipboardNotifier: FakeClipboardNotifier(),
+            logger: logger,
+            modelLifecycleCoordinator: modelLifecycleCoordinator,
+            preservedRecordingStore: FakePreservedRecordingStore(),
+            liveDictationService: liveService,
+            settingsProvider: { settings },
+            requestMicrophoneAccess: { _ in .granted },
+            modelAvailabilityFailure: { _ in nil },
+            modelUnavailableDetailsProvider: { details, _ in details }
+        )
+
+        var phases: [DictationPhase] = []
+        coordinator.onPhaseChange = { phases.append($0) }
+
+        coordinator.startDictation(trigger: .menu)
+        await waitUntil { phases.last == .recording }
+
+        settings.insertionMode = .copyOnly
+        coordinator.stopOrCancel(trigger: .menu)
+        await waitUntil { phases.last == .success }
+
+        XCTAssertEqual(liveService.stopCallCount, 1)
+        XCTAssertEqual(audioCapture.stopCallCount, 0)
+    }
+
+    func testBatchModeDoesNotInvokeLiveDictationService() async throws {
+        let audioCapture = MockAudioCapturing()
+        let liveService = FakeLiveDictationService()
+        let recordingURL = try makeTestRecordingURL()
+        audioCapture.startRecordingResult = .success(recordingURL)
+        audioCapture.stopRecordingResult = .success(recordingURL)
+
+        var settings = AppSettings()
+        settings.insertionMode = .copyOnly
+        let coordinator = makeCoordinator(
+            settings: settings,
+            audioCapture: audioCapture,
+            liveDictationService: liveService
+        )
+
+        var phases: [DictationPhase] = []
+        coordinator.onPhaseChange = { phases.append($0) }
+
+        coordinator.startDictation(trigger: .menu)
+        await waitUntil { phases.contains(.recording) }
+        coordinator.stopOrCancel(trigger: .menu)
+        await waitUntil { phases.last == .success }
+
+        XCTAssertEqual(liveService.startCallCount, 0)
+        XCTAssertEqual(liveService.stopCallCount, 0)
+        XCTAssertEqual(audioCapture.startCallCount, 1)
+        XCTAssertEqual(audioCapture.stopCallCount, 1)
+    }
+
+    func testCancellingDuringLiveWarmupPreventsSessionFromStarting() async throws {
+        let liveService = FakeLiveDictationService()
+        let warmupController = ControlledWarmupTranscriber()
+        var settings = AppSettings()
+        settings.insertionMode = .live
+        let logger = AppLogger()
+        let modelLifecycleCoordinator = ModelLifecycleCoordinator(
+            transcriber: warmupController,
+            logger: logger,
+            downloadService: FakeModelDownloadService()
+        )
+
+        let coordinator = DictationFlowCoordinator(
+            audioCapture: MockAudioCapturing(),
+            transcriber: warmupController,
+            inserter: FakeTextInserter(),
+            clipboardNotifier: FakeClipboardNotifier(),
+            logger: logger,
+            modelLifecycleCoordinator: modelLifecycleCoordinator,
+            preservedRecordingStore: FakePreservedRecordingStore(),
+            liveDictationService: liveService,
+            settingsProvider: { settings },
+            requestMicrophoneAccess: { _ in .granted },
+            modelAvailabilityFailure: { _ in nil },
+            modelUnavailableDetailsProvider: { details, _ in details }
+        )
+
+        var phases: [DictationPhase] = []
+        coordinator.onPhaseChange = { phases.append($0) }
+
+        // Trigger warmup so awaitWarmupIfNeeded() will block on the continuation.
+        modelLifecycleCoordinator.warmup(model: settings.selectedModel)
+        await warmupController.waitForWarmupStart()
+
+        // Start dictation — transitions to .recording, then hangs at awaitWarmupIfNeeded.
+        coordinator.startDictation(trigger: .menu)
+        await waitUntil { phases.last == .recording }
+
+        // User hits stop while warmup is still pending.
+        coordinator.stopOrCancel(trigger: .menu)
+
+        // Resume warmup so startLiveSessionFlow can reach the cancellation check.
+        warmupController.completeWarmup()
+        await Task.yield()
+        await Task.yield()
+
+        XCTAssertEqual(liveService.startCallCount, 0)
+    }
+
     func testRecordingTooShortPresentsFailureAndResetsToIdle() async throws {
         let audioCapture = MockAudioCapturing()
         let transcriber = FakeSpeechTranscriber()
@@ -342,6 +489,7 @@ private func makeCoordinator(
     requestMicrophoneAccess: @escaping (TriggerSource) async -> PermissionStatus = { _ in .granted },
     modelAvailabilityFailure: @escaping (ModelChoice) -> AppFailure? = { _ in nil },
     preservedRecordingStore: FakePreservedRecordingStore = FakePreservedRecordingStore(),
+    liveDictationService: (any LiveDictating)? = nil,
     sleep: @escaping @Sendable (Duration) async throws -> Void = { duration in
         try await Task.sleep(for: duration)
     }
@@ -361,6 +509,7 @@ private func makeCoordinator(
         logger: logger,
         modelLifecycleCoordinator: modelLifecycleCoordinator,
         preservedRecordingStore: preservedRecordingStore,
+        liveDictationService: liveDictationService,
         settingsProvider: { settings },
         requestMicrophoneAccess: requestMicrophoneAccess,
         modelAvailabilityFailure: modelAvailabilityFailure,

@@ -45,7 +45,8 @@ private func makeStoreWithBackingStore(
     modelDownloadService: (any ModelDownloadManaging)? = nil,
     preservedRecordingStore: (any PreservedRecordingManaging)? = nil,
     accessibilityPermissionMonitor: (any AccessibilityPermissionMonitoring)? = nil,
-    recordingHUDController: (any RecordingHUDControlling)? = FakeRecordingHUDController()
+    recordingHUDController: (any RecordingHUDControlling)? = FakeRecordingHUDController(),
+    liveDictationServiceBuilder: (@MainActor (@escaping () -> AppSettings) -> any LiveDictating)? = nil
 ) -> (AppStore, AppSettingsStore) {
     let suiteName = "VoicanTests.AppStore.\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suiteName)!
@@ -66,7 +67,8 @@ private func makeStoreWithBackingStore(
         modelDownloadService: modelDownloadService,
         preservedRecordingStore: preservedRecordingStore,
         accessibilityPermissionMonitor: accessibilityPermissionMonitor,
-        recordingHUDController: recordingHUDController
+        recordingHUDController: recordingHUDController,
+        liveDictationServiceBuilder: liveDictationServiceBuilder
     )
 
     return (store, settingsStore)
@@ -85,7 +87,8 @@ private func makeStore(
     modelDownloadService: (any ModelDownloadManaging)? = nil,
     preservedRecordingStore: (any PreservedRecordingManaging)? = nil,
     accessibilityPermissionMonitor: (any AccessibilityPermissionMonitoring)? = nil,
-    recordingHUDController: (any RecordingHUDControlling)? = FakeRecordingHUDController()
+    recordingHUDController: (any RecordingHUDControlling)? = FakeRecordingHUDController(),
+    liveDictationServiceBuilder: (@MainActor (@escaping () -> AppSettings) -> any LiveDictating)? = nil
 ) -> AppStore {
     makeStoreWithBackingStore(
         settings: settings,
@@ -99,7 +102,8 @@ private func makeStore(
         modelDownloadService: modelDownloadService,
         preservedRecordingStore: preservedRecordingStore,
         accessibilityPermissionMonitor: accessibilityPermissionMonitor,
-        recordingHUDController: recordingHUDController
+        recordingHUDController: recordingHUDController,
+        liveDictationServiceBuilder: liveDictationServiceBuilder
     ).0
 }
 
@@ -472,6 +476,26 @@ final class AppStoreTests: XCTestCase {
         } else {
             XCTFail("Expected permission denial to surface as an error state.")
         }
+    }
+
+    func testLiveModeAudioLevelsDriveRecordingMeter() async {
+        var settings = AppSettings()
+        settings.insertionMode = .live
+        let liveService = FakeLiveDictationService()
+        let store = makeStore(
+            settings: settings,
+            liveDictationServiceBuilder: { _ in liveService }
+        )
+
+        store.startDictation(trigger: .menu)
+        await waitUntil { store.phase == .recording }
+
+        let baselineLevels = store.recordingMeterLevels
+        liveService.onAudioLevel?(0.95)
+        await Task.yield()
+
+        XCTAssertNotEqual(store.recordingMeterLevels, baselineLevels)
+        XCTAssertGreaterThan(store.recordingMeterLevels.last ?? 0, baselineLevels.last ?? 0)
     }
 
     func testSmokeInsertionFailurePathPreservesTranscriptAndShowsError() async throws {

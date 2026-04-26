@@ -12,7 +12,27 @@ protocol SpeechTranscriber: Sendable {
     func cancel() async
 }
 
-actor WhisperKitTranscriber: SpeechTranscriber {
+actor WhisperKitTranscriber: SpeechTranscriber, LiveStreamTranscriberFactoryProviding {
+    func makeLiveStreamTranscriber(
+        model: ModelChoice,
+        onConfirmedSegments: @escaping LiveConfirmedSegmentsHandler,
+        onAudioLevel: @escaping LiveAudioLevelHandler
+    ) async throws -> any LiveStreamTranscribing {
+        let pipeline = try await pipeline(for: model)
+        // AudioStreamTranscriber needs fully-loaded models to produce transcription
+        // results. The batch path loads models via warmup(); the live path may arrive
+        // here before warmup finishes, so ensure they are loaded now.
+        if pipeline.modelState != .loaded {
+            try await pipeline.loadModels()
+        }
+        return WhisperKitLiveStreamTranscriber(
+            pipeline: pipeline,
+            decodingOptions: Self.liveDecodingOptions(),
+            onConfirmedSegments: onConfirmedSegments,
+            onAudioLevel: onAudioLevel
+        )
+    }
+
     private let logger: AppLogger
     private var activeTranscriptionTask: Task<TranscriptionResult, Error>?
     private var loadedModel: ModelChoice?
@@ -144,6 +164,26 @@ actor WhisperKitTranscriber: SpeechTranscriber {
             temperatureFallbackCount: 5,
             usePrefillPrompt: false,
             usePrefillCache: false,
+            skipSpecialTokens: true,
+            withoutTimestamps: false,
+            wordTimestamps: false,
+            compressionRatioThreshold: 2.4,
+            logProbThreshold: -1.0,
+            firstTokenLogProbThreshold: -1.5,
+            noSpeechThreshold: 0.6,
+            concurrentWorkerCount: 4,
+            chunkingStrategy: .vad
+        )
+    }
+
+    private static func liveDecodingOptions() -> DecodingOptions {
+        DecodingOptions(
+            task: .transcribe,
+            temperature: 0.0,
+            temperatureIncrementOnFallback: 0.2,
+            temperatureFallbackCount: 1,
+            usePrefillPrompt: true,
+            usePrefillCache: true,
             skipSpecialTokens: true,
             withoutTimestamps: false,
             wordTimestamps: false,

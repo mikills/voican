@@ -11,6 +11,7 @@ enum TriggerSource: String {
 enum InsertionMode: String, CaseIterable, Codable, Identifiable {
     case pasteIntoActiveApp
     case copyOnly
+    case live
 
     var id: String { rawValue }
 
@@ -20,6 +21,8 @@ enum InsertionMode: String, CaseIterable, Codable, Identifiable {
             return "Paste into Active App"
         case .copyOnly:
             return "Copy Only"
+        case .live:
+            return "Live"
         }
     }
 
@@ -29,6 +32,8 @@ enum InsertionMode: String, CaseIterable, Codable, Identifiable {
             return "Copy the transcript and send Cmd+V to the focused app."
         case .copyOnly:
             return "Leave the transcript on the clipboard without sending a paste event."
+        case .live:
+            return "Paste confirmed words into the starting app while you keep speaking. Adds a small confirmation lag so text never rewrites itself."
         }
     }
 }

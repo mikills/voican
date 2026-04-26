@@ -44,7 +44,8 @@ final class AppStore {
         modelDownloadService: (any ModelDownloadManaging)? = nil,
         preservedRecordingStore: (any PreservedRecordingManaging)? = nil,
         accessibilityPermissionMonitor: (any AccessibilityPermissionMonitoring)? = nil,
-        recordingHUDController: (any RecordingHUDControlling)? = nil
+        recordingHUDController: (any RecordingHUDControlling)? = nil,
+        liveDictationServiceBuilder: (@MainActor (@escaping () -> AppSettings) -> any LiveDictating)? = nil
     ) {
         self.settings = initialSettings
         self.phase = .idle
@@ -91,6 +92,8 @@ final class AppStore {
         let preservedRecordingStore = self.preservedRecordingStore
         let currentSettingsSnapshot = self.currentSettingsSnapshot
         let permissionCoordinator = self.permissionCoordinator
+        let settingsProvider: () -> AppSettings = { currentSettingsSnapshot.current }
+        let liveDictationService = liveDictationServiceBuilder?(settingsProvider)
         self.dictationFlowCoordinator = DictationFlowCoordinator(
             audioCapture: audioCapture,
             transcriber: transcriber,
@@ -99,7 +102,8 @@ final class AppStore {
             logger: logger,
             modelLifecycleCoordinator: modelLifecycleCoordinator,
             preservedRecordingStore: preservedRecordingStore,
-            settingsProvider: { currentSettingsSnapshot.current },
+            liveDictationService: liveDictationService,
+            settingsProvider: settingsProvider,
             requestMicrophoneAccess: { trigger in
                 return await permissionCoordinator.requestMicrophoneAccessIfNeeded(
                     logger: logger,
@@ -117,6 +121,9 @@ final class AppStore {
                 Self.enrichedModelUnavailableDetails(from: details, preservedRecordingURL: preservedRecordingURL)
             }
         )
+        liveDictationService?.onAudioLevel = { [weak self] level in
+            self?.pushRecordingLevel(level)
+        }
 
         self.modelLifecycleCoordinator.onModelStatusChange = { [weak self] status in
             self?.modelStatus = status
@@ -162,7 +169,28 @@ final class AppStore {
             clipboardNotifier: ClipboardNotificationService(logger: logger),
             shortcutManager: GlobalShortcutManager(logger: logger),
             launchAtLoginService: LaunchAtLoginService(),
-            logger: logger
+            logger: logger,
+            liveDictationServiceBuilder: { settingsProvider in
+                LiveDictationService(
+                    streamTranscriberFactory: transcriber,
+                    inserterBuilder: { target in
+                        PasteboardInsertionService(
+                            permissionController: permissionController,
+                            keyboardEventPoster: SystemKeyboardEventPoster(),
+                            pasteboard: SystemPasteboard(),
+                            frontmostApplicationActivator: PinnedApplicationActivator(target: target),
+                            sleeper: TaskSleeper()
+                        )
+                    },
+                    pasteboard: SystemPasteboard(),
+                    permissionController: permissionController,
+                    frontmostApplicationProvider: {
+                        NSWorkspace.shared.frontmostApplication.map(LiveDictationTarget.init(application:))
+                    },
+                    settingsProvider: settingsProvider,
+                    logger: logger
+                )
+            }
         )
     }
 
