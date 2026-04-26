@@ -55,6 +55,13 @@
 		A0000000000000000000021B /* TranscriptionResultTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011B /* TranscriptionResultTests.swift */; };
 		A0000000000000000000021D /* PasteboardInsertionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000011D /* PasteboardInsertionServiceTests.swift */; };
 		A00000000000000000000230 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000711 /* WhisperKit */; };
+		A00000000000000000000240 /* ConfirmedSegmentTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000140 /* ConfirmedSegmentTracker.swift */; };
+		A00000000000000000000241 /* LiveStreamTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000141 /* LiveStreamTranscriber.swift */; };
+		A00000000000000000000242 /* LiveDictationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000142 /* LiveDictationService.swift */; };
+		A00000000000000000000246 /* LiveDeltaNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000146 /* LiveDeltaNormalizer.swift */; };
+		A00000000000000000000243 /* ConfirmedSegmentTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000143 /* ConfirmedSegmentTrackerTests.swift */; };
+		A00000000000000000000244 /* LiveDictationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000144 /* LiveDictationServiceTests.swift */; };
+		A00000000000000000000245 /* LiveDictationTestHarness.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000145 /* LiveDictationTestHarness.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -117,6 +124,13 @@
 		A00000000000000000000120 /* Voican.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Voican.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000121 /* VoicanTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VoicanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000123 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A00000000000000000000140 /* ConfirmedSegmentTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmedSegmentTracker.swift; sourceTree = "<group>"; };
+		A00000000000000000000141 /* LiveStreamTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveStreamTranscriber.swift; sourceTree = "<group>"; };
+		A00000000000000000000142 /* LiveDictationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictationService.swift; sourceTree = "<group>"; };
+		A00000000000000000000146 /* LiveDeltaNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDeltaNormalizer.swift; sourceTree = "<group>"; };
+		A00000000000000000000143 /* ConfirmedSegmentTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmedSegmentTrackerTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000144 /* LiveDictationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictationServiceTests.swift; sourceTree = "<group>"; };
+		A00000000000000000000145 /* LiveDictationTestHarness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictationTestHarness.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -187,6 +201,10 @@
 				A0000000000000000000012B /* AppShellCoordinator.swift */,
 				A0000000000000000000012E /* AppRuntime.swift */,
 				A00000000000000000000127 /* DictationFlowCoordinator.swift */,
+				A00000000000000000000140 /* ConfirmedSegmentTracker.swift */,
+				A00000000000000000000141 /* LiveStreamTranscriber.swift */,
+				A00000000000000000000142 /* LiveDictationService.swift */,
+				A00000000000000000000146 /* LiveDeltaNormalizer.swift */,
 				A0000000000000000000011C /* SettingsWindowController.swift */,
 				A00000000000000000000123 /* Assets.xcassets */,
 			);
@@ -213,6 +231,9 @@
 				A00000000000000000000130 /* StatusBarControllerTests.swift */,
 				A00000000000000000000131 /* SettingsCoordinatorTests.swift */,
 				A00000000000000000000132 /* AppRuntimeTests.swift */,
+				A00000000000000000000143 /* ConfirmedSegmentTrackerTests.swift */,
+				A00000000000000000000144 /* LiveDictationServiceTests.swift */,
+				A00000000000000000000145 /* LiveDictationTestHarness.swift */,
 			);
 			path = VoicanTests;
 			sourceTree = "<group>";
@@ -351,6 +372,10 @@
 				A00000000000000000000232 /* AppShellCoordinator.swift in Sources */,
 				A00000000000000000000235 /* AppRuntime.swift in Sources */,
 				A00000000000000000000227 /* DictationFlowCoordinator.swift in Sources */,
+				A00000000000000000000240 /* ConfirmedSegmentTracker.swift in Sources */,
+				A00000000000000000000241 /* LiveStreamTranscriber.swift in Sources */,
+				A00000000000000000000242 /* LiveDictationService.swift in Sources */,
+				A00000000000000000000246 /* LiveDeltaNormalizer.swift in Sources */,
 				A0000000000000000000021C /* SettingsWindowController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -376,6 +401,9 @@
 				A00000000000000000000237 /* StatusBarControllerTests.swift in Sources */,
 				A00000000000000000000238 /* SettingsCoordinatorTests.swift in Sources */,
 				A00000000000000000000239 /* AppRuntimeTests.swift in Sources */,
+				A00000000000000000000243 /* ConfirmedSegmentTrackerTests.swift in Sources */,
+				A00000000000000000000244 /* LiveDictationServiceTests.swift in Sources */,
+				A00000000000000000000245 /* LiveDictationTestHarness.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

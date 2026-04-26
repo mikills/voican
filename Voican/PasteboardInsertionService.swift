@@ -15,6 +15,7 @@ protocol TaskSleeping {
 
 protocol KeyboardEventPosting {
     func postKeyEvent(keyCode: CGKeyCode, keyDown: Bool, flags: CGEventFlags) throws
+    func postText(_ text: String) throws
 }
 
 @MainActor
@@ -42,6 +43,20 @@ struct SystemKeyboardEventPoster: KeyboardEventPosting {
 
         event.flags = flags
         event.post(tap: .cgSessionEventTap)
+    }
+
+    func postText(_ text: String) throws {
+        guard let source = CGEventSource(stateID: .combinedSessionState),
+            let keyDown = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
+            let keyUp = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false)
+        else {
+            throw AppFailure.insertionFailed(FailureDetails("Voican could not create synthetic text events."))
+        }
+
+        keyDown.keyboardSetUnicodeString(stringLength: text.utf16.count, unicodeString: Array(text.utf16))
+        keyUp.keyboardSetUnicodeString(stringLength: text.utf16.count, unicodeString: Array(text.utf16))
+        keyDown.post(tap: .cgSessionEventTap)
+        keyUp.post(tap: .cgSessionEventTap)
     }
 }
 
@@ -142,9 +157,7 @@ final class PasteboardInsertionService: TextInserting {
             try workflow.stageTranscript(text)
             return
         case .pasteIntoActiveApp:
-            guard permissionController.accessibilityStatus() == .granted else {
-                throw AppFailure.accessibilityDenied
-            }
+            try ensureAccessibilityGranted()
             let restorationPlan = try workflow.stageTranscript(
                 text,
                 preserveClipboard: settings.preserveClipboard
@@ -153,6 +166,15 @@ final class PasteboardInsertionService: TextInserting {
             if let restorationPlan {
                 await workflow.restoreClipboardIfUnchanged(restorationPlan)
             }
+        case .live:
+            try ensureAccessibilityGranted()
+            try await workflow.typeIntoPreparedTarget(text)
+        }
+    }
+
+    private func ensureAccessibilityGranted() throws {
+        guard permissionController.accessibilityStatus() == .granted else {
+            throw AppFailure.accessibilityDenied
         }
     }
 
@@ -196,6 +218,12 @@ private struct PasteInsertionWorkflow {
         frontmostApplicationActivator.preparePasteTargetIfNeeded()
         try await sleeper.sleep(for: Self.targetActivationDelay)
         try simulatePaste()
+    }
+
+    func typeIntoPreparedTarget(_ text: String) async throws {
+        frontmostApplicationActivator.preparePasteTargetIfNeeded()
+        try await sleeper.sleep(for: Self.targetActivationDelay)
+        try keyboardEventPoster.postText(text)
     }
 
     func restoreClipboardIfUnchanged(_ plan: PasteboardRestorationPlan) async {
@@ -242,7 +270,7 @@ private struct PasteboardRestorationPlan: Sendable {
     let transcriptChangeCount: Int
 }
 
-private struct PasteboardSnapshot: Sendable {
+struct PasteboardSnapshot: Sendable {
     private let items: [[String: Data]]
 
     @MainActor

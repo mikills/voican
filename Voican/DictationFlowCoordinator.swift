@@ -13,6 +13,7 @@ final class DictationFlowCoordinator {
     private let logger: AppLogger
     private let modelLifecycleCoordinator: ModelLifecycleCoordinator
     private let preservedRecordingStore: any PreservedRecordingManaging
+    private let liveDictationService: (any LiveDictating)?
     private let settingsProvider: () -> AppSettings
     private let requestMicrophoneAccess: (TriggerSource) async -> PermissionStatus
     private let modelAvailabilityFailure: (ModelChoice) -> AppFailure?
@@ -26,6 +27,14 @@ final class DictationFlowCoordinator {
     private var stopRecordingTask: Task<Void, Never>?
     private var processingTask: Task<Void, Never>?
     private var processingTaskToken: UUID?
+    private var liveStopTask: Task<Void, Never>?
+    private var liveTranscriptBuffer: String = ""
+    private var activeSessionKind: ActiveSessionKind?
+
+    private enum ActiveSessionKind {
+        case batch
+        case live
+    }
 
     init(
         audioCapture: AudioCapturing,
@@ -35,6 +44,7 @@ final class DictationFlowCoordinator {
         logger: AppLogger,
         modelLifecycleCoordinator: ModelLifecycleCoordinator,
         preservedRecordingStore: any PreservedRecordingManaging,
+        liveDictationService: (any LiveDictating)? = nil,
         settingsProvider: @escaping () -> AppSettings,
         requestMicrophoneAccess: @escaping (TriggerSource) async -> PermissionStatus,
         modelAvailabilityFailure: @escaping (ModelChoice) -> AppFailure?,
@@ -51,12 +61,20 @@ final class DictationFlowCoordinator {
         self.logger = logger
         self.modelLifecycleCoordinator = modelLifecycleCoordinator
         self.preservedRecordingStore = preservedRecordingStore
+        self.liveDictationService = liveDictationService
         self.settingsProvider = settingsProvider
         self.requestMicrophoneAccess = requestMicrophoneAccess
         self.modelAvailabilityFailure = modelAvailabilityFailure
         self.modelUnavailableDetailsProvider = modelUnavailableDetailsProvider
         self.autoResetDelay = autoResetDelay
         self.sleep = sleep
+
+        liveDictationService?.onTranscriptAppended = { [weak self] delta in
+            self?.handleLiveTranscriptAppended(delta)
+        }
+        liveDictationService?.onMidSessionFailure = { [weak self] failure in
+            self?.handleLiveMidSessionFailure(failure)
+        }
     }
 
     func startDictation(trigger: TriggerSource) {
@@ -81,6 +99,16 @@ final class DictationFlowCoordinator {
 
         switch stateMachine.phase {
         case .recording:
+            if activeSessionKind == .live {
+                guard liveStopTask == nil else { return }
+                liveStopTask = Task { [weak self] in
+                    guard let self else { return }
+                    defer { self.liveStopTask = nil }
+                    await self.stopLiveSessionFlow(trigger: trigger)
+                }
+                return
+            }
+
             guard stopRecordingTask == nil else { return }
             stopRecordingTask = Task { [weak self] in
                 guard let self else { return }
@@ -128,16 +156,100 @@ final class DictationFlowCoordinator {
             return
         }
 
+        if settings.insertionMode == .live {
+            await startLiveSessionFlow(trigger: trigger)
+            return
+        }
+
         do {
             try stateMachine.transition(.startRecording)
+            activeSessionKind = .batch
             publishPhase()
             _ = try audioCapture.startRecording()
             logger.event(.audio, "recording_start", metadata: ["trigger": trigger.rawValue])
         } catch let failure as AppFailure {
+            activeSessionKind = nil
             presentFailure(failure)
         } catch {
+            activeSessionKind = nil
             presentFailure(.audioCaptureFailed(.underlying(FailureDetails(error.localizedDescription))))
         }
+    }
+
+    private func startLiveSessionFlow(trigger: TriggerSource) async {
+        guard let liveDictationService else {
+            presentFailure(.stateViolation(.invalidDictationTransition(
+                phase: "\(stateMachine.phase)",
+                event: "liveModeUnavailable"
+            )))
+            return
+        }
+
+        do {
+            liveTranscriptBuffer = ""
+            try stateMachine.transition(.startRecording)
+            activeSessionKind = .live
+            publishPhase()
+            await modelLifecycleCoordinator.awaitWarmupIfNeeded()
+            guard !Task.isCancelled else {
+                try? stateMachine.transition(.cancel)
+                activeSessionKind = nil
+                publishPhase()
+                return
+            }
+            try await liveDictationService.start()
+            logger.event(
+                .audio,
+                "live_recording_start",
+                metadata: ["trigger": trigger.rawValue]
+            )
+        } catch let failure as AppFailure {
+            try? stateMachine.transition(.cancel)
+            activeSessionKind = nil
+            publishPhase()
+            presentFailure(failure)
+        } catch {
+            try? stateMachine.transition(.cancel)
+            activeSessionKind = nil
+            publishPhase()
+            presentFailure(.transcriptionFailed(FailureDetails(error.localizedDescription)))
+        }
+    }
+
+    private func stopLiveSessionFlow(trigger: TriggerSource) async {
+        guard let liveDictationService, stateMachine.phase == .recording else { return }
+
+        await liveDictationService.stop()
+        let finalTranscript = liveTranscriptBuffer
+        liveTranscriptBuffer = ""
+        activeSessionKind = nil
+
+        try? stateMachine.transition(.finishLiveSession)
+        publishPhase()
+        logger.event(
+            .audio,
+            "live_recording_stop",
+            metadata: ["trigger": trigger.rawValue]
+        )
+
+        if !finalTranscript.isEmpty {
+            onTranscriptProduced?(finalTranscript, finalTranscript)
+        }
+        scheduleResetToIdle()
+    }
+
+    private func handleLiveTranscriptAppended(_ delta: String) {
+        liveTranscriptBuffer += delta
+    }
+
+    private func handleLiveMidSessionFailure(_ failure: AppFailure) {
+        liveTranscriptBuffer = ""
+        activeSessionKind = nil
+        if stateMachine.phase == .recording {
+            try? stateMachine.transition(.cancel)
+            publishPhase()
+        }
+        presentFailure(failure)
     }
 
     private func stopRecordingFlow(trigger: TriggerSource) async {
@@ -146,6 +258,7 @@ final class DictationFlowCoordinator {
         do {
             let audioURL = try audioCapture.stopRecording()
             try stateMachine.transition(.stopRecording)
+            activeSessionKind = nil
             publishPhase()
             logger.event(.audio, "recording_stop", metadata: ["trigger": trigger.rawValue])
             beginProcessing(audioURL: audioURL)
@@ -171,6 +284,7 @@ final class DictationFlowCoordinator {
         await transcriber.cancel()
         await inserter.cancel()
         try? stateMachine.transition(.cancel)
+        activeSessionKind = nil
         publishPhase()
         logger.event(.app, "dictation_cancelled", metadata: ["trigger": trigger.rawValue])
     }
@@ -237,7 +351,9 @@ final class DictationFlowCoordinator {
             )
 
             switch settings.insertionMode {
-            case .pasteIntoActiveApp:
+            case .pasteIntoActiveApp, .live:
+                // If the user flipped the mode to .live mid-batch, fall through to paste —
+                // the batch result is already in hand and restarting live would drop it.
                 try stateMachine.transition(.beginInsertion)
                 publishPhase()
                 logger.event(
@@ -303,8 +419,10 @@ final class DictationFlowCoordinator {
         let descriptor = AppErrorMapper.map(failure)
         do {
             try stateMachine.transition(.fail(failure))
+            activeSessionKind = nil
             publishPhase()
         } catch {
+            activeSessionKind = nil
             onPhaseChange?(.error(descriptor))
         }
         onFailure?(failure)
@@ -325,6 +443,7 @@ final class DictationFlowCoordinator {
 
             guard !Task.isCancelled else { return }
             try? self.stateMachine.transition(.reset)
+            self.activeSessionKind = nil
             self.publishPhase()
         }
     }

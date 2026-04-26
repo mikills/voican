@@ -135,6 +135,56 @@ final class BlockingSpeechTranscriber: @unchecked Sendable, SpeechTranscriber {
     }
 }
 
+final class ControlledWarmupTranscriber: @unchecked Sendable, SpeechTranscriber {
+    private let lock = NSLock()
+    private var warmupContinuation: CheckedContinuation<Void, Error>?
+    private var warmupStartContinuation: CheckedContinuation<Void, Never>?
+    private(set) var warmupCallCount = 0
+
+    func warmup(model: ModelChoice) async throws {
+        let startContinuation = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+            warmupCallCount += 1
+            let c = warmupStartContinuation
+            warmupStartContinuation = nil
+            return c
+        }
+        startContinuation?.resume()
+
+        try await withCheckedThrowingContinuation { continuation in
+            lock.withLock { warmupContinuation = continuation }
+        }
+    }
+
+    func waitForWarmupStart() async {
+        if lock.withLock({ warmupCallCount > 0 }) { return }
+        await withCheckedContinuation { continuation in
+            let immediate = lock.withLock { () -> Bool in
+                if warmupCallCount > 0 { return true }
+                warmupStartContinuation = continuation
+                return false
+            }
+            if immediate { continuation.resume() }
+        }
+    }
+
+    func completeWarmup() {
+        let c = lock.withLock { () -> CheckedContinuation<Void, Error>? in
+            let c = warmupContinuation
+            warmupContinuation = nil
+            return c
+        }
+        c?.resume(returning: ())
+    }
+
+    func transcribe(
+        audioFileURL: URL, model: ModelChoice, autoPunctuation: Bool
+    ) async throws -> TranscriptionResult {
+        TranscriptionResult(text: "", segments: [])
+    }
+
+    func cancel() async {}
+}
+
 final class FakeClipboardNotifier: @unchecked Sendable, ClipboardNotificationDelivering {
     var notifyCallCount = 0
 

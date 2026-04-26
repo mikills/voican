@@ -28,6 +28,7 @@ final class StatusBarController: NSObject {
         withObservationTracking {
             _ = store.phase
             _ = store.lastTranscriptPreview
+            _ = store.settings.insertionMode
         } onChange: { [weak self] in
             // This intentionally re-registers observation on the next main-actor turn.
             // Rapid state changes may coalesce, which is fine because this controller only
@@ -107,6 +108,21 @@ final class StatusBarController: NSObject {
 
         menu.addItem(.separator())
 
+        let modeItem = NSMenuItem(title: "Mode", action: nil, keyEquivalent: "")
+        let modeMenu = NSMenu(title: "Mode")
+        for mode in InsertionMode.allCases {
+            let item = NSMenuItem(
+                title: mode.title, action: #selector(selectInsertionMode(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = mode.rawValue
+            item.state = store.settings.insertionMode == mode ? .on : .off
+            modeMenu.addItem(item)
+        }
+        modeItem.submenu = modeMenu
+        menu.addItem(modeItem)
+
+        menu.addItem(.separator())
+
         let settingsItem = NSMenuItem(
             title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
@@ -130,5 +146,15 @@ final class StatusBarController: NSObject {
 
     @objc private func openSettings() {
         settingsPresenter.show()
+    }
+
+    @objc private func selectInsertionMode(_ sender: NSMenuItem) {
+        guard
+            let rawValue = sender.representedObject as? String,
+            let mode = InsertionMode(rawValue: rawValue)
+        else { return }
+
+        store.updateInsertionMode(mode)
+        rebuildMenu()
     }
 }

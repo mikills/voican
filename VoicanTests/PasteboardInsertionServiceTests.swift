@@ -148,6 +148,59 @@ final class PasteboardInsertionServiceTests: XCTestCase {
         XCTAssertTrue(keyboardEventPoster.events.isEmpty)
         XCTAssertEqual(activator.prepareCallCount, 0)
     }
+
+    func testLiveModeTypesWithoutTouchingClipboard() async throws {
+        let permissionController = PastePermissionController()
+        permissionController.accessibilityStatusValue = .granted
+        let keyboardEventPoster = KeyboardEventPosterSpy()
+        let pasteboard = PasteboardSpy()
+        pasteboard.loadString("before")
+        let activator = FrontmostApplicationActivatorSpy()
+        let sleeper = SleeperSpy()
+        let service = PasteboardInsertionService(
+            permissionController: permissionController,
+            keyboardEventPoster: keyboardEventPoster,
+            pasteboard: pasteboard,
+            frontmostApplicationActivator: activator,
+            sleeper: sleeper
+        )
+        var settings = AppSettings()
+        settings.insertionMode = .live
+
+        let initialChangeCount = pasteboard.changeCount
+        try await service.insert(text: "hello", settings: settings)
+
+        XCTAssertEqual(keyboardEventPoster.textEvents, ["hello"])
+        XCTAssertTrue(keyboardEventPoster.events.isEmpty)
+        XCTAssertEqual(pasteboard.string(forType: .string), "before")
+        XCTAssertEqual(pasteboard.changeCount, initialChangeCount)
+        XCTAssertEqual(activator.prepareCallCount, 1)
+        XCTAssertEqual(sleeper.durations, [.milliseconds(50)])
+    }
+
+    func testLiveModeThrowsWhenAccessibilityPermissionIsDenied() async {
+        let permissionController = PastePermissionController()
+        permissionController.accessibilityStatusValue = .denied
+        let keyboardEventPoster = KeyboardEventPosterSpy()
+        let pasteboard = PasteboardSpy()
+        let activator = FrontmostApplicationActivatorSpy()
+        let service = PasteboardInsertionService(
+            permissionController: permissionController,
+            keyboardEventPoster: keyboardEventPoster,
+            pasteboard: pasteboard,
+            frontmostApplicationActivator: activator,
+            sleeper: SleeperSpy()
+        )
+        var settings = AppSettings()
+        settings.insertionMode = .live
+
+        await XCTAssertThrowsErrorAsync(try await service.insert(text: "hello", settings: settings)) {
+            XCTAssertEqual($0 as? AppFailure, .accessibilityDenied)
+        }
+
+        XCTAssertTrue(keyboardEventPoster.textEvents.isEmpty)
+        XCTAssertEqual(activator.prepareCallCount, 0)
+    }
 }
 
 @MainActor
@@ -191,9 +244,14 @@ private struct SyntheticKeyEvent: Equatable {
 
 private final class KeyboardEventPosterSpy: KeyboardEventPosting {
     private(set) var events: [SyntheticKeyEvent] = []
+    private(set) var textEvents: [String] = []
 
     func postKeyEvent(keyCode: CGKeyCode, keyDown: Bool, flags: CGEventFlags) throws {
         events.append(SyntheticKeyEvent(keyCode: keyCode, keyDown: keyDown, flags: flags))
+    }
+
+    func postText(_ text: String) throws {
+        textEvents.append(text)
     }
 }
 

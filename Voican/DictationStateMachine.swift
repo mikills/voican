@@ -5,6 +5,7 @@ enum DictationEvent {
     case stopRecording
     case beginInsertion
     case succeed
+    case finishLiveSession
     case fail(AppFailure)
     case cancel
     case reset
@@ -51,6 +52,15 @@ struct DictationStateMachine {
             case .processing, .inserting:
                 phase = .success
             case .idle, .recording, .success, .error:
+                throw AppFailure.stateViolation(
+                    .invalidDictationTransition(phase: "\(phase)", event: "\(event)")
+                )
+            }
+        case .finishLiveSession:
+            switch phase {
+            case .recording:
+                phase = .success
+            case .idle, .processing, .inserting, .success, .error:
                 throw AppFailure.stateViolation(
                     .invalidDictationTransition(phase: "\(phase)", event: "\(event)")
                 )
