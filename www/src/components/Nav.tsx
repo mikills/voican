@@ -6,7 +6,7 @@ import { GitHubIcon } from "./Icons";
 import { GITHUB_URL, LATEST_DOWNLOAD_URL } from "./siteConfig";
 
 const links = [
-  { label: "How It Works", href: "#how-it-works" },
+  { label: "Privacy", href: "#privacy" },
   { label: "Download", href: LATEST_DOWNLOAD_URL },
 ];
 
