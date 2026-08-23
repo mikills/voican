@@ -158,7 +158,7 @@ final class ModelDownloadService: ModelDownloadManaging {
 
     nonisolated private static func makeProgressCallback(
         _ progressHandler: ModelDownloadProgressHandler?
-    ) -> ((Progress) -> Void)? {
+    ) -> (@Sendable (Progress) -> Void)? {
         guard let progressHandler else {
             return nil
         }

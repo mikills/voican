@@ -7,7 +7,11 @@ final class AppSettingsStoreTests: XCTestCase {
     func testDefaultModelDirectoryUsesStableOfflineLocation() {
         let path = AppSettings.defaultModelDirectory(for: .whisperLargeV3Turbo).path
 
-        XCTAssertTrue(path.hasSuffix("/Library/Application Support/Voican/models/openai_whisper-large-v3_turbo"))
+        XCTAssertTrue(
+            path.hasSuffix(
+                "/Library/Application Support/Voican/models/openai_whisper-large-v3-v20240930_626MB"
+            )
+        )
     }
 
     func testPersistAndReloadSettings() throws {

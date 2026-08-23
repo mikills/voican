@@ -482,8 +482,11 @@ final class AppStoreTests: XCTestCase {
         var settings = AppSettings()
         settings.insertionMode = .live
         let liveService = FakeLiveDictationService()
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.whisperSmall]
         let store = makeStore(
             settings: settings,
+            modelDownloadService: downloadService,
             liveDictationServiceBuilder: { _ in liveService }
         )
 

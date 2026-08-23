@@ -49,7 +49,7 @@ enum ModelChoice: String, CaseIterable, Codable, Identifiable {
         case .whisperSmall:
             return "Whisper Small"
         case .whisperLargeV3Turbo:
-            return "Whisper Large v3 Turbo"
+            return "Whisper Large v3 (626 MB)"
         }
     }
 
@@ -58,7 +58,7 @@ enum ModelChoice: String, CaseIterable, Codable, Identifiable {
         case .whisperSmall:
             return "Bundled, works offline out of the box."
         case .whisperLargeV3Turbo:
-            return "Higher accuracy, downloaded on demand."
+            return "Higher accuracy Core ML model, downloaded on demand."
         }
     }
 
@@ -76,7 +76,7 @@ enum ModelChoice: String, CaseIterable, Codable, Identifiable {
         case .whisperSmall:
             return "openai_whisper-small_216MB"
         case .whisperLargeV3Turbo:
-            return "openai_whisper-large-v3_turbo"
+            return "openai_whisper-large-v3-v20240930_626MB"
         }
     }
 
@@ -167,7 +167,7 @@ enum StateViolationFailure: Error, Equatable, Sendable {
     }
 }
 
-enum AppFailure: Error, Equatable {
+enum AppFailure: Error, Equatable, Sendable {
     case microphoneDenied
     case accessibilityDenied
     case audioCaptureFailed(AudioCaptureFailure)
@@ -277,13 +277,13 @@ enum DictationPhase: Equatable {
     }
 }
 
-struct TranscriptionSegment: Codable, Equatable {
+struct TranscriptionSegment: Codable, Equatable, Sendable {
     let startTime: TimeInterval
     let endTime: TimeInterval
     let text: String
 }
 
-struct TranscriptionResult: Codable, Equatable {
+struct TranscriptionResult: Codable, Equatable, Sendable {
     let text: String
     let segments: [TranscriptionSegment]
 

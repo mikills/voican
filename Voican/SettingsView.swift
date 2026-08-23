@@ -32,6 +32,17 @@ struct SettingsView: View {
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+                Button("Transcribe Audio File…") {
+                    store.importAudioFile()
+                }
+                .disabled(!store.canImportAudioFile)
+
+                Text(
+                    "Imported files use the selected Whisper model and copy the transcript to the clipboard. No additional transcription model is downloaded."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             Section("Model") {
@@ -82,7 +93,7 @@ struct SettingsView: View {
                         case .whisperLargeV3Turbo:
                             if store.largeModelDownloadStatus != .downloaded {
                                 modelDownloadControls(
-                                    title: "Whisper Large v3 Turbo",
+                                    title: "Whisper Large v3 (626 MB)",
                                     status: store.largeModelDownloadStatus,
                                     downloadTitle: "Download Large Model",
                                     onDownload: store.downloadLargeModel,
