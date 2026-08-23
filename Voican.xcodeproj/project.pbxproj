@@ -59,6 +59,8 @@
 		A00000000000000000000241 /* LiveStreamTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000141 /* LiveStreamTranscriber.swift */; };
 		A00000000000000000000242 /* LiveDictationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000142 /* LiveDictationService.swift */; };
 		A00000000000000000000246 /* LiveDeltaNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000146 /* LiveDeltaNormalizer.swift */; };
+		A00000000000000000000247 /* ImportedAudioTranscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000147 /* ImportedAudioTranscription.swift */; };
+		A00000000000000000000248 /* AudioFileImportCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000148 /* AudioFileImportCoordinatorTests.swift */; };
 		A00000000000000000000243 /* ConfirmedSegmentTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000143 /* ConfirmedSegmentTrackerTests.swift */; };
 		A00000000000000000000244 /* LiveDictationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000144 /* LiveDictationServiceTests.swift */; };
 		A00000000000000000000245 /* LiveDictationTestHarness.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000145 /* LiveDictationTestHarness.swift */; };
@@ -128,6 +130,8 @@
 		A00000000000000000000141 /* LiveStreamTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveStreamTranscriber.swift; sourceTree = "<group>"; };
 		A00000000000000000000142 /* LiveDictationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictationService.swift; sourceTree = "<group>"; };
 		A00000000000000000000146 /* LiveDeltaNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDeltaNormalizer.swift; sourceTree = "<group>"; };
+		A00000000000000000000147 /* ImportedAudioTranscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportedAudioTranscription.swift; sourceTree = "<group>"; };
+		A00000000000000000000148 /* AudioFileImportCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioFileImportCoordinatorTests.swift; sourceTree = "<group>"; };
 		A00000000000000000000143 /* ConfirmedSegmentTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmedSegmentTrackerTests.swift; sourceTree = "<group>"; };
 		A00000000000000000000144 /* LiveDictationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictationServiceTests.swift; sourceTree = "<group>"; };
 		A00000000000000000000145 /* LiveDictationTestHarness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictationTestHarness.swift; sourceTree = "<group>"; };
@@ -205,6 +209,7 @@
 				A00000000000000000000141 /* LiveStreamTranscriber.swift */,
 				A00000000000000000000142 /* LiveDictationService.swift */,
 				A00000000000000000000146 /* LiveDeltaNormalizer.swift */,
+				A00000000000000000000147 /* ImportedAudioTranscription.swift */,
 				A0000000000000000000011C /* SettingsWindowController.swift */,
 				A00000000000000000000123 /* Assets.xcassets */,
 			);
@@ -234,6 +239,7 @@
 				A00000000000000000000143 /* ConfirmedSegmentTrackerTests.swift */,
 				A00000000000000000000144 /* LiveDictationServiceTests.swift */,
 				A00000000000000000000145 /* LiveDictationTestHarness.swift */,
+				A00000000000000000000148 /* AudioFileImportCoordinatorTests.swift */,
 			);
 			path = VoicanTests;
 			sourceTree = "<group>";
@@ -376,6 +382,7 @@
 				A00000000000000000000241 /* LiveStreamTranscriber.swift in Sources */,
 				A00000000000000000000242 /* LiveDictationService.swift in Sources */,
 				A00000000000000000000246 /* LiveDeltaNormalizer.swift in Sources */,
+				A00000000000000000000247 /* ImportedAudioTranscription.swift in Sources */,
 				A0000000000000000000021C /* SettingsWindowController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -404,6 +411,7 @@
 				A00000000000000000000243 /* ConfirmedSegmentTrackerTests.swift in Sources */,
 				A00000000000000000000244 /* LiveDictationServiceTests.swift in Sources */,
 				A00000000000000000000245 /* LiveDictationTestHarness.swift in Sources */,
+				A00000000000000000000248 /* AudioFileImportCoordinatorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -420,10 +428,10 @@
 /* Begin XCRemoteSwiftPackageReference section */
 		A00000000000000000000701 /* XCRemoteSwiftPackageReference "WhisperKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/argmaxinc/WhisperKit";
+			repositoryURL = "https://github.com/argmaxinc/argmax-oss-swift";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.9.0;
+				kind = exactVersion;
+				version = 1.1.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

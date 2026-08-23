@@ -106,6 +106,15 @@ final class StatusBarController: NSObject {
             menu.addItem(startItem)
         }
 
+        let importItem = NSMenuItem(
+            title: "Transcribe Audio File…",
+            action: #selector(importAudioFile),
+            keyEquivalent: ""
+        )
+        importItem.target = self
+        importItem.isEnabled = store.canImportAudioFile
+        menu.addItem(importItem)
+
         menu.addItem(.separator())
 
         let modeItem = NSMenuItem(title: "Mode", action: nil, keyEquivalent: "")
@@ -142,6 +151,10 @@ final class StatusBarController: NSObject {
 
     @objc private func stopDictation() {
         store.stopOrCancel(trigger: .menu)
+    }
+
+    @objc private func importAudioFile() {
+        store.importAudioFile()
     }
 
     @objc private func openSettings() {

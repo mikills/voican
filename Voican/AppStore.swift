@@ -25,6 +25,7 @@ final class AppStore {
     private let preservedRecordingStore: any PreservedRecordingManaging
     private let currentSettingsSnapshot: CurrentSettingsSnapshot
     private let dictationFlowCoordinator: DictationFlowCoordinator
+    private var audioFileImportCoordinator: AudioFileImportCoordinator?
 
     private static let meterBarCount = 24
     private static let emptyMeterLevels = Array(repeating: CGFloat(0.08), count: meterBarCount)
@@ -45,7 +46,8 @@ final class AppStore {
         preservedRecordingStore: (any PreservedRecordingManaging)? = nil,
         accessibilityPermissionMonitor: (any AccessibilityPermissionMonitoring)? = nil,
         recordingHUDController: (any RecordingHUDControlling)? = nil,
-        liveDictationServiceBuilder: (@MainActor (@escaping () -> AppSettings) -> any LiveDictating)? = nil
+        liveDictationServiceBuilder: (@MainActor (@escaping () -> AppSettings) -> any LiveDictating)? = nil,
+        audioFilePicker: (any AudioFileChoosing)? = nil
     ) {
         self.settings = initialSettings
         self.phase = .idle
@@ -150,6 +152,27 @@ final class AppStore {
         dictationFlowCoordinator.onFailure = { [weak self] failure in
             self?.handleFailureSideEffects(failure)
         }
+
+        if let audioFilePicker {
+            let coordinator = AudioFileImportCoordinator(
+                filePicker: audioFilePicker,
+                transcriber: transcriber,
+                inserter: inserter,
+                settingsProvider: settingsProvider,
+                logger: logger
+            )
+            coordinator.onPhaseChange = { [weak self] phase in
+                self?.applyPhase(phase)
+            }
+            coordinator.onTranscriptProduced = { [weak self] transcript, preview in
+                self?.lastTranscript = transcript
+                self?.lastTranscriptPreview = preview
+            }
+            coordinator.onFailure = { [weak self] failure in
+                self?.presentFailure(failure)
+            }
+            self.audioFileImportCoordinator = coordinator
+        }
     }
 
     @MainActor static func live() -> AppStore {
@@ -158,6 +181,7 @@ final class AppStore {
         let logger = AppLogger(debugLoggingEnabled: settings.debugLogging)
         let permissionController = PermissionController()
         let transcriber = WhisperKitTranscriber(logger: logger)
+        let inserter = PasteboardInsertionService(permissionController: permissionController)
 
         return AppStore(
             initialSettings: settings,
@@ -165,7 +189,7 @@ final class AppStore {
             permissionController: permissionController,
             audioCapture: AudioCaptureService(),
             transcriber: transcriber,
-            inserter: PasteboardInsertionService(permissionController: permissionController),
+            inserter: inserter,
             clipboardNotifier: ClipboardNotificationService(logger: logger),
             shortcutManager: GlobalShortcutManager(logger: logger),
             launchAtLoginService: LaunchAtLoginService(),
@@ -190,12 +214,16 @@ final class AppStore {
                     settingsProvider: settingsProvider,
                     logger: logger
                 )
-            }
+            },
+            audioFilePicker: AppKitAudioFilePicker()
         )
     }
 
     var canStart: Bool { phase.canStartDictation }
     var canStop: Bool { phase.canStopDictation }
+    var canImportAudioFile: Bool {
+        phase.canStartDictation && audioFileImportCoordinator != nil
+    }
 
     var phaseDescription: String {
         switch phase {
@@ -279,7 +307,17 @@ final class AppStore {
     }
 
     func stopOrCancel(trigger: TriggerSource) {
+        if audioFileImportCoordinator?.isActive == true {
+            audioFileImportCoordinator?.cancel()
+            return
+        }
         dictationFlowCoordinator.stopOrCancel(trigger: trigger)
+    }
+
+    func importAudioFile() {
+        guard canImportAudioFile else { return }
+        resetRecordingMeter()
+        audioFileImportCoordinator?.start()
     }
 
     func toggleDictation(trigger: TriggerSource) {
