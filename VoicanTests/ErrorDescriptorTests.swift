@@ -59,6 +59,16 @@ final class ErrorDescriptorTests: XCTestCase {
         XCTAssertNil(descriptor.recoveryAction)
     }
 
+    func testLiveModelUnavailableNamesTheModelsToDownload() {
+        let descriptor = AppErrorMapper.map(.liveModelUnavailable)
+
+        XCTAssertEqual(descriptor.title, "Live Mode Needs a Whisper Model")
+        XCTAssertTrue(descriptor.recoverySuggestion.contains("Settings"))
+        XCTAssertTrue(descriptor.recoverySuggestion.contains("Whisper Small"))
+        XCTAssertTrue(descriptor.recoverySuggestion.contains("Whisper Large v3 Turbo"))
+        XCTAssertNil(descriptor.recoveryAction)
+    }
+
     // MARK: - Transcription
 
     func testTranscriptionFailedMapping() {

@@ -319,6 +319,60 @@ final class DictationFlowCoordinatorTests: XCTestCase {
         XCTAssertEqual(audioCapture.stopCallCount, 0)
     }
 
+    func testLiveModeStartsOnASelectedWhisperModel() async {
+        let liveService = FakeLiveDictationService()
+        var settings = AppSettings(selectedModel: .whisperSmall)
+        settings.insertionMode = .live
+        let coordinator = makeCoordinator(settings: settings, liveDictationService: liveService)
+
+        coordinator.startDictation(trigger: .menu)
+        await waitUntil { liveService.startCallCount == 1 }
+
+        XCTAssertEqual(liveService.startedModels, [.whisperSmall])
+    }
+
+    func testLiveModeSkipsWhisperModelsThatAreNotOnDisk() async {
+        let liveService = FakeLiveDictationService()
+        var settings = AppSettings(selectedModel: .cohereNano)
+        settings.insertionMode = .live
+        let coordinator = makeCoordinator(
+            settings: settings,
+            modelAvailabilityFailure: { model in
+                model == .whisperLargeV3Turbo ? .modelUnavailable(FailureDetails("Not downloaded.")) : nil
+            },
+            liveDictationService: liveService
+        )
+
+        coordinator.startDictation(trigger: .menu)
+        await waitUntil { liveService.startCallCount == 1 }
+
+        XCTAssertEqual(liveService.startedModels, [.whisperSmall])
+    }
+
+    func testLiveModeFailsBeforeRecordingWhenNoWhisperModelIsOnDisk() async {
+        let liveService = FakeLiveDictationService()
+        var settings = AppSettings(selectedModel: .cohereNano)
+        settings.insertionMode = .live
+        let coordinator = makeCoordinator(
+            settings: settings,
+            modelAvailabilityFailure: { model in
+                model.supportsLiveDictation ? .modelUnavailable(FailureDetails("Not downloaded.")) : nil
+            },
+            liveDictationService: liveService
+        )
+        var phases: [DictationPhase] = []
+        var failures: [AppFailure] = []
+        coordinator.onPhaseChange = { phases.append($0) }
+        coordinator.onFailure = { failures.append($0) }
+
+        coordinator.startDictation(trigger: .menu)
+        await waitUntil { !failures.isEmpty }
+
+        XCTAssertEqual(failures, [.liveModelUnavailable])
+        XCTAssertEqual(liveService.startCallCount, 0)
+        XCTAssertFalse(phases.contains(.recording))
+    }
+
     func testLiveSessionStopsLiveServiceEvenIfInsertionModeChangesMidSession() async throws {
         let audioCapture = MockAudioCapturing()
         let transcriber = FakeSpeechTranscriber()

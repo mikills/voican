@@ -3,7 +3,7 @@ import os.log
 
 struct AppSettings: Codable, Equatable, Sendable {
     var shortcut: GlobalShortcut = .default
-    var selectedModel: ModelChoice = .whisperSmall
+    var selectedModel: ModelChoice = .cohereNano
     var insertionMode: InsertionMode = .pasteIntoActiveApp
     var preserveClipboard: Bool = false
     var autoPunctuation: Bool = true
@@ -12,7 +12,17 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     static var appSupportRootURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/Voican", isDirectory: true)
+            .appendingPathComponent("Library/Application Support", isDirectory: true)
+            .appendingPathComponent(
+                appSupportFolderName(bundleIdentifier: Bundle.main.bundleIdentifier),
+                isDirectory: true
+            )
+    }
+
+    /// Debug builds run as `io.voican.Voican.dev` and keep their models and recordings apart
+    /// from an installed release build, so a dev or test run never touches its data.
+    static func appSupportFolderName(bundleIdentifier: String?) -> String {
+        bundleIdentifier?.hasSuffix(".dev") == true ? "Voican Dev" : "Voican"
     }
 
     static var defaultModelsRootURL: URL {
@@ -40,17 +50,10 @@ struct AppSettings: Codable, Equatable, Sendable {
             .appendingPathComponent(bundledFolderName, isDirectory: true)
     }
 
-    static func isValidModelDirectory(_ url: URL) -> Bool {
+    static func isValidModelDirectory(_ url: URL, for model: ModelChoice) -> Bool {
         let fm = FileManager.default
-        let requiredFiles = [
-            "AudioEncoder.mlmodelc",
-            "MelSpectrogram.mlmodelc",
-            "TextDecoder.mlmodelc",
-            "config.json",
-            "generation_config.json",
-        ]
 
-        for name in requiredFiles {
+        for name in model.requiredFiles {
             let path = url.appendingPathComponent(name)
             var isDirectory: ObjCBool = false
             guard fm.fileExists(atPath: path.path, isDirectory: &isDirectory) else {
@@ -65,7 +68,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         return true
     }
 
-    /// Resolves the directory that should be passed to WhisperKit.
+    /// Resolves the directory that should be passed to the model's engine.
     ///
     /// Priority:
     /// 1. Bundle Resources (`Voican.app/Contents/Resources/models/…`) — present
@@ -73,10 +76,20 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// 2. Application Support (`~/Library/Application Support/Voican/models/…`)
     ///    — populated by the in-app download flow.
     static func resolvedModelDirectory(for model: ModelChoice) -> URL {
-        if let bundled = bundledModelDirectory(for: model), isValidModelDirectory(bundled) {
+        if let bundled = bundledModelDirectory(for: model), isValidModelDirectory(bundled, for: model) {
             return bundled
         }
         return defaultModelDirectory(for: model)
+    }
+
+    /// The model a dictation session runs on. Live mode streams through Whisper, so when the
+    /// selected model cannot stream it falls back to the most accurate Whisper model on disk.
+    /// Returns `nil` when live mode has no Whisper model to use.
+    func sessionModel(isAvailable: (ModelChoice) -> Bool) -> ModelChoice? {
+        guard insertionMode == .live, !selectedModel.supportsLiveDictation else {
+            return selectedModel
+        }
+        return ModelChoice.liveCapableModels.first(where: isAvailable)
     }
 
     func validated() -> AppSettings {

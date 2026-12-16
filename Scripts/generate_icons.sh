@@ -100,7 +100,7 @@ render_og() {
 <div style="flex-shrink:0">${ICON_SVG}</div>
 <div>
 <h1 style="font-size:64px;font-weight:700;line-height:1;letter-spacing:-0.02em;margin:0;max-width:700px">Dictation that never leaves your <span style="color:#eab308">Mac</span></h1>
-<p style="font-size:22px;color:#8b8b9e;margin-top:20px;max-width:550px;line-height:1.5">Open-source voice-to-text powered by Whisper. Runs entirely on your Apple Silicon Mac.</p>
+<p style="font-size:22px;color:#8b8b9e;margin-top:20px;max-width:550px;line-height:1.5">Open-source voice-to-text powered by Cohere Transcribe and Whisper. Runs entirely on your Apple Silicon Mac.</p>
 <div style="display:flex;gap:12px;margin-top:32px">
 <span style="border:1px solid #2a2a35;padding:8px 16px;font-size:13px;color:#8b8b9e;font-family:monospace">Local Only</span>
 <span style="border:1px solid #2a2a35;padding:8px 16px;font-size:13px;color:#8b8b9e;font-family:monospace">Open Source</span>

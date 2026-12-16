@@ -39,40 +39,72 @@ enum InsertionMode: String, CaseIterable, Codable, Identifiable {
 }
 
 enum ModelChoice: String, CaseIterable, Codable, Identifiable {
+    case cohereNano
     case whisperSmall
     case whisperLargeV3Turbo
 
+    enum Engine: Equatable, Sendable {
+        case cohere
+        case whisperKit
+    }
+
+    /// Whisper models that can back live dictation, most accurate first.
+    static let liveCapableModels: [ModelChoice] = [.whisperLargeV3Turbo, .whisperSmall]
+
     var id: String { rawValue }
+
+    var engine: Engine {
+        switch self {
+        case .cohereNano:
+            return .cohere
+        case .whisperSmall, .whisperLargeV3Turbo:
+            return .whisperKit
+        }
+    }
+
+    /// Live dictation streams through WhisperKit. Cohere Transcribe only decodes finished recordings.
+    var supportsLiveDictation: Bool {
+        engine == .whisperKit
+    }
 
     var title: String {
         switch self {
+        case .cohereNano:
+            return "Cohere Transcribe 2.0 Nano"
         case .whisperSmall:
-            return "Whisper Small"
+            return "Whisper Small (216 MB)"
         case .whisperLargeV3Turbo:
-            return "Whisper Large v3 (626 MB)"
+            return "Whisper Large v3 Turbo (626 MB)"
         }
     }
 
     var subtitle: String {
         switch self {
+        case .cohereNano:
+            return
+                "Bundled, works offline out of the box. Supports Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese."
         case .whisperSmall:
-            return "Bundled, works offline out of the box."
+            return "Supports 99 languages and live mode. Downloaded on demand."
         case .whisperLargeV3Turbo:
-            return "Higher accuracy Core ML model, downloaded on demand."
+            return "More accurate than Whisper Small, with 99 languages and live mode. Downloaded on demand."
         }
     }
 
+    /// Folder under `Resources/models` that a packaged build may ship for this model.
     var bundledFolderName: String? {
         switch self {
-        case .whisperSmall:
-            return "openai_whisper-small_216MB"
+        case .cohereNano, .whisperSmall:
+            return localStorageFolderName
         case .whisperLargeV3Turbo:
             return nil
         }
     }
 
-    var downloadVariant: String {
+    /// Folder under the models directory. For Whisper models this is also the WhisperKit variant to download.
+    var localStorageFolderName: String {
         switch self {
+        case .cohereNano:
+            return "cohere-transcribe-2.0-nano-q8"
         case .whisperSmall:
             return "openai_whisper-small_216MB"
         case .whisperLargeV3Turbo:
@@ -80,12 +112,41 @@ enum ModelChoice: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    var localStorageFolderName: String {
-        downloadVariant
+    /// Files that must exist in a model folder before the engine can load it.
+    /// Names ending in `.mlmodelc` are compiled Core ML bundles and must be directories.
+    /// `Scripts/bundle-model.sh` fetches the Cohere names for packaged builds; keep them in step.
+    var requiredFiles: [String] {
+        switch engine {
+        case .cohere:
+            return [
+                "cohere_encoder_v3.mlmodelc",
+                "cohere_decoder_cache_external_v4.mlmodelc",
+                "vocab.json",
+            ]
+        case .whisperKit:
+            return [
+                "AudioEncoder.mlmodelc",
+                "MelSpectrogram.mlmodelc",
+                "TextDecoder.mlmodelc",
+                "config.json",
+                "generation_config.json",
+            ]
+        }
     }
 
+    /// Shown next to the download button while the model is not on disk.
+    var downloadNote: String? {
+        switch self {
+        case .cohereNano:
+            return "Packaged releases bundle this model. Local debug builds need this one-time download of about 530 MB."
+        case .whisperSmall, .whisperLargeV3Turbo:
+            return nil
+        }
+    }
+
+    /// Packaged builds ship Cohere Nano. The Whisper models must be downloaded before they can be selected.
     var requiresDownload: Bool {
-        self == .whisperLargeV3Turbo
+        self != .cohereNano
     }
 }
 
@@ -172,6 +233,7 @@ enum AppFailure: Error, Equatable, Sendable {
     case accessibilityDenied
     case audioCaptureFailed(AudioCaptureFailure)
     case modelUnavailable(FailureDetails)
+    case liveModelUnavailable
     case transcriptionFailed(FailureDetails)
     case recordingTooShort
     case insertionFailed(FailureDetails)
@@ -452,9 +514,17 @@ enum AppErrorMapper {
         case .modelUnavailable(let details):
             return ErrorDescriptor(
                 title: "Model Unavailable",
-                message: "Voican could not find a usable local Whisper model.",
+                message: "Voican could not find a usable local transcription model.",
                 recoverySuggestion:
-                    "\(details.message) Open Settings and download the selected model. Packaged builds bundle Whisper Small, but local debug builds may need a one-time model download. If this is a packaged build, reinstall the app to restore the bundled model.",
+                    "\(details.message) Open Settings and download the selected model. Packaged builds bundle Cohere Transcribe 2.0 Nano, but local debug builds may need a one-time model download. If this is a packaged build, reinstall the app to restore the bundled model.",
+                recoveryAction: nil
+            )
+        case .liveModelUnavailable:
+            return ErrorDescriptor(
+                title: "Live Mode Needs a Whisper Model",
+                message: "Live dictation streams through Whisper, and no Whisper model is downloaded.",
+                recoverySuggestion:
+                    "Open Settings and download Whisper Small or Whisper Large v3 Turbo, or switch the insertion behaviour to paste or copy.",
                 recoveryAction: nil
             )
         case .transcriptionFailed(let details):

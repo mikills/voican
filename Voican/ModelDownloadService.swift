@@ -54,7 +54,7 @@ final class ModelDownloadService: ModelDownloadManaging {
     }
 
     func isModelAvailable(_ model: ModelChoice) -> Bool {
-        AppSettings.isValidModelDirectory(AppSettings.resolvedModelDirectory(for: model))
+        AppSettings.isValidModelDirectory(AppSettings.resolvedModelDirectory(for: model), for: model)
     }
 
     func download(_ model: ModelChoice, progressHandler: ModelDownloadProgressHandler? = nil) async throws {
@@ -80,12 +80,22 @@ final class ModelDownloadService: ModelDownloadManaging {
             try fm.createDirectory(at: cacheRoot, withIntermediateDirectories: true)
             try? fm.removeItem(at: stagingDirectory)
 
-            let downloadedURL = try await WhisperKit.download(
-                variant: model.downloadVariant,
-                downloadBase: cacheRoot,
-                useBackgroundSession: false,
-                progressCallback: progressCallback
-            )
+            let downloadedURL: URL
+            switch model.engine {
+            case .whisperKit:
+                downloadedURL = try await WhisperKit.download(
+                    variant: model.localStorageFolderName,
+                    downloadBase: cacheRoot,
+                    useBackgroundSession: false,
+                    progressCallback: progressCallback
+                )
+            case .cohere:
+                downloadedURL = try await CohereNanoModelDownloader.download(
+                    model,
+                    into: cacheRoot,
+                    progressHandler: progressHandler
+                )
+            }
 
             try Task.checkCancellation()
             try Self.installModel(
@@ -110,6 +120,10 @@ final class ModelDownloadService: ModelDownloadManaging {
             throw CancellationError()
         } catch {
             cleanupPartialDownload()
+            // A cancelled URLSession transfer surfaces as a URL error, not a CancellationError.
+            if task.isCancelled {
+                throw CancellationError()
+            }
             throw AppFailure.modelDownloadFailed(FailureDetails(error.localizedDescription))
         }
 

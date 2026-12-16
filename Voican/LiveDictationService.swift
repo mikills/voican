@@ -7,7 +7,7 @@ protocol LiveDictating: AnyObject {
     var onTranscriptAppended: ((String) -> Void)? { get set }
     var onMidSessionFailure: ((AppFailure) -> Void)? { get set }
 
-    func start() async throws
+    func start(model: ModelChoice) async throws
     func stop() async
     func cancel() async
 }
@@ -66,14 +66,13 @@ final class LiveDictationService: LiveDictating {
         self.logger = logger
     }
 
-    func start() async throws {
+    func start(model: ModelChoice) async throws {
         guard lifecycle == .idle else { return }
 
         guard permissionController.accessibilityStatus(prompt: false) == .granted else {
             throw AppFailure.accessibilityDenied
         }
 
-        let selectedModel = settingsProvider().selectedModel
         let handler: LiveConfirmedSegmentsHandler = { [weak self] segments in
             Task { @MainActor [weak self] in
                 self?.handleConfirmedSegments(segments)
@@ -88,7 +87,7 @@ final class LiveDictationService: LiveDictating {
         let transcriber: any LiveStreamTranscribing
         do {
             transcriber = try await streamTranscriberFactory.makeLiveStreamTranscriber(
-                model: selectedModel,
+                model: model,
                 onConfirmedSegments: handler,
                 onAudioLevel: audioLevelHandler
             )
@@ -122,7 +121,7 @@ final class LiveDictationService: LiveDictating {
         }
 
         lifecycle = .running
-        logger.event(.audio, "live_session_start", metadata: ["model": selectedModel.rawValue])
+        logger.event(.audio, "live_session_start", metadata: ["model": model.rawValue])
 
         streamLifecycleTask = Task { [weak self, transcriber] in
             do {

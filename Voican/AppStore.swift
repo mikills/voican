@@ -13,8 +13,7 @@ final class AppStore {
     private(set) var recordingMeterLevels = Array(repeating: CGFloat(0.08), count: 24)
     private(set) var microphonePermissionStatus: PermissionStatus
     private(set) var accessibilityPermissionStatus: PermissionStatus
-    private(set) var smallModelDownloadStatus: ModelDownloadStatus = .notDownloaded
-    private(set) var largeModelDownloadStatus: ModelDownloadStatus = .notDownloaded
+    private(set) var modelDownloadStatuses: [ModelChoice: ModelDownloadStatus] = [:]
 
     private let logger: AppLogger
     private let bootstrapCoordinator: AppBootstrapCoordinator
@@ -131,7 +130,7 @@ final class AppStore {
             self?.modelStatus = status
         }
         self.modelLifecycleCoordinator.onDownloadStatusChange = { [weak self] model, status in
-            self?.setDownloadStatus(status, for: model)
+            self?.modelDownloadStatuses[model] = status
         }
         self.permissionCoordinator.onMicrophoneStatusChange = { [weak self] status in
             self?.microphonePermissionStatus = status
@@ -180,7 +179,10 @@ final class AppStore {
         let settings = settingsStore.load()
         let logger = AppLogger(debugLoggingEnabled: settings.debugLogging)
         let permissionController = PermissionController()
-        let transcriber = WhisperKitTranscriber(logger: logger)
+        let transcriber = SpeechTranscriberRouter(
+            whisper: WhisperKitTranscriber(logger: logger),
+            cohere: CohereTranscriber(logger: logger)
+        )
         let inserter = PasteboardInsertionService(permissionController: permissionController)
 
         return AppStore(
@@ -265,6 +267,7 @@ final class AppStore {
     }
 
     func bootstrapIfNeeded() {
+        replaceUnavailableSelectedModel()
         bootstrapCoordinator.bootstrap(
             settings: settings,
             onAudioLevel: { [weak self] level in
@@ -287,10 +290,9 @@ final class AppStore {
                     self?.refreshModelDownloadStatuses()
                 }
             },
-            warmupModelIfAvailable: { [weak self] model in
+            warmupSessionModel: { [weak self] in
                 Task { @MainActor [weak self] in
-                    guard let self, self.isModelAvailable(model) else { return }
-                    self.modelLifecycleCoordinator.warmup(model: model)
+                    self?.warmupSessionModel()
                 }
             },
             presentFailure: { [weak self] failure in
@@ -333,7 +335,12 @@ final class AppStore {
     }
 
     func updateInsertionMode(_ mode: InsertionMode) {
+        let previousSessionModel = sessionModel
         updateSettings { $0.insertionMode = mode }
+        // Live mode can run on a different model than the selected one.
+        if sessionModel != previousSessionModel {
+            warmupSessionModel()
+        }
     }
 
     func updateSelectedModel(_ model: ModelChoice) {
@@ -343,34 +350,28 @@ final class AppStore {
         updateSettings {
             $0.selectedModel = model
         }
-        modelLifecycleCoordinator.warmup(model: model)
+        warmupSessionModel()
     }
 
     func isModelAvailable(_ model: ModelChoice) -> Bool {
         modelLifecycleCoordinator.isModelAvailable(model)
     }
 
-    func downloadSmallModel() {
-        downloadModel(.whisperSmall)
+    /// The model the next dictation session runs on. Live mode streams through Whisper, so this
+    /// can differ from the selected model. `nil` when live mode has no Whisper model on disk.
+    var sessionModel: ModelChoice? {
+        settings.sessionModel(isAvailable: isModelAvailable)
     }
 
-    func downloadLargeModel() {
-        downloadModel(.whisperLargeV3Turbo)
+    func downloadStatus(for model: ModelChoice) -> ModelDownloadStatus {
+        modelDownloadStatuses[model] ?? .notDownloaded
     }
 
-    func cancelSmallModelDownload() {
-        cancelModelDownload(.whisperSmall)
-    }
-
-    func cancelLargeModelDownload() {
-        cancelModelDownload(.whisperLargeV3Turbo)
-    }
-
-    private func downloadModel(_ model: ModelChoice) {
+    func downloadModel(_ model: ModelChoice) {
         modelLifecycleCoordinator.download(model)
     }
 
-    private func cancelModelDownload(_ model: ModelChoice) {
+    func cancelModelDownload(_ model: ModelChoice) {
         modelLifecycleCoordinator.cancelDownload(model)
     }
 
@@ -406,7 +407,35 @@ final class AppStore {
     }
 
     func warmupModelNow() {
-        modelLifecycleCoordinator.warmup(model: settings.selectedModel)
+        guard let sessionModel else { return }
+        modelLifecycleCoordinator.warmup(model: sessionModel)
+    }
+
+    private func warmupSessionModel() {
+        // Loading a model from another engine unloads the engine a running session is using.
+        // A change made mid-session takes effect when the next session loads its model.
+        guard phase.canStartDictation, let sessionModel, isModelAvailable(sessionModel) else {
+            return
+        }
+        modelLifecycleCoordinator.restartWarmup(model: sessionModel)
+    }
+
+    /// A saved selection can point at a model that is no longer on disk, for example Whisper Small
+    /// after updating to a build that stopped bundling it. Dictation would fail until the user
+    /// opened Settings, so the selection moves to the default model when that one is on disk.
+    private func replaceUnavailableSelectedModel() {
+        let unavailableModel = settings.selectedModel
+        let defaultModel = AppSettings().selectedModel
+        guard unavailableModel != defaultModel,
+            !isModelAvailable(unavailableModel),
+            isModelAvailable(defaultModel)
+        else {
+            return
+        }
+        updateSettings { $0.selectedModel = defaultModel }
+        logger.event(
+            .app, "selected_model_replaced",
+            metadata: ["unavailable": unavailableModel.rawValue, "selected": defaultModel.rawValue])
     }
 
     private func updateSettings(_ mutate: (inout AppSettings) -> Void) {
@@ -443,15 +472,6 @@ final class AppStore {
 
     private func refreshModelDownloadStatuses() {
         modelLifecycleCoordinator.refreshDownloadStatuses()
-    }
-
-    private func setDownloadStatus(_ status: ModelDownloadStatus, for model: ModelChoice) {
-        switch model {
-        case .whisperSmall:
-            smallModelDownloadStatus = status
-        case .whisperLargeV3Turbo:
-            largeModelDownloadStatus = status
-        }
     }
 
     private static func modelUnavailableDetails(for model: ModelChoice) -> String {

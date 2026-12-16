@@ -151,13 +151,22 @@ final class DictationFlowCoordinator {
         }
 
         let settings = settingsProvider()
-        if let failure = modelAvailabilityFailure(settings.selectedModel) {
+        let modelAvailabilityFailure = self.modelAvailabilityFailure
+        guard
+            let sessionModel = settings.sessionModel(isAvailable: {
+                modelAvailabilityFailure($0) == nil
+            })
+        else {
+            presentFailure(.liveModelUnavailable)
+            return
+        }
+        if let failure = modelAvailabilityFailure(sessionModel) {
             presentFailure(failure)
             return
         }
 
         if settings.insertionMode == .live {
-            await startLiveSessionFlow(trigger: trigger)
+            await startLiveSessionFlow(trigger: trigger, model: sessionModel)
             return
         }
 
@@ -176,7 +185,7 @@ final class DictationFlowCoordinator {
         }
     }
 
-    private func startLiveSessionFlow(trigger: TriggerSource) async {
+    private func startLiveSessionFlow(trigger: TriggerSource, model: ModelChoice) async {
         guard let liveDictationService else {
             presentFailure(.stateViolation(.invalidDictationTransition(
                 phase: "\(stateMachine.phase)",
@@ -197,11 +206,11 @@ final class DictationFlowCoordinator {
                 publishPhase()
                 return
             }
-            try await liveDictationService.start()
+            try await liveDictationService.start(model: model)
             logger.event(
                 .audio,
                 "live_recording_start",
-                metadata: ["trigger": trigger.rawValue]
+                metadata: ["trigger": trigger.rawValue, "model": model.rawValue]
             )
         } catch let failure as AppFailure {
             try? stateMachine.transition(.cancel)

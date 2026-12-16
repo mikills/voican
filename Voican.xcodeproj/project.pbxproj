@@ -64,6 +64,11 @@
 		A00000000000000000000243 /* ConfirmedSegmentTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000143 /* ConfirmedSegmentTrackerTests.swift */; };
 		A00000000000000000000244 /* LiveDictationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000144 /* LiveDictationServiceTests.swift */; };
 		A00000000000000000000245 /* LiveDictationTestHarness.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000145 /* LiveDictationTestHarness.swift */; };
+		A00000000000000000000249 /* SpeechTranscriberRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000149 /* SpeechTranscriberRouter.swift */; };
+		A0000000000000000000024A /* CohereTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000014A /* CohereTranscriber.swift */; };
+		A0000000000000000000024B /* SpeechTranscriberRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000014B /* SpeechTranscriberRouterTests.swift */; };
+		A0000000000000000000024C /* CohereTranscriberTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000000000000000000014C /* CohereTranscriberTests.swift */; };
+		A00000000000000000000250 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000712 /* FluidAudio */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -135,6 +140,10 @@
 		A00000000000000000000143 /* ConfirmedSegmentTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmedSegmentTrackerTests.swift; sourceTree = "<group>"; };
 		A00000000000000000000144 /* LiveDictationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictationServiceTests.swift; sourceTree = "<group>"; };
 		A00000000000000000000145 /* LiveDictationTestHarness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDictationTestHarness.swift; sourceTree = "<group>"; };
+		A00000000000000000000149 /* SpeechTranscriberRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriberRouter.swift; sourceTree = "<group>"; };
+		A0000000000000000000014A /* CohereTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereTranscriber.swift; sourceTree = "<group>"; };
+		A0000000000000000000014B /* SpeechTranscriberRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriberRouterTests.swift; sourceTree = "<group>"; };
+		A0000000000000000000014C /* CohereTranscriberTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereTranscriberTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -143,6 +152,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A00000000000000000000230 /* WhisperKit in Frameworks */,
+				A00000000000000000000250 /* FluidAudio in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -210,6 +220,8 @@
 				A00000000000000000000142 /* LiveDictationService.swift */,
 				A00000000000000000000146 /* LiveDeltaNormalizer.swift */,
 				A00000000000000000000147 /* ImportedAudioTranscription.swift */,
+				A00000000000000000000149 /* SpeechTranscriberRouter.swift */,
+				A0000000000000000000014A /* CohereTranscriber.swift */,
 				A0000000000000000000011C /* SettingsWindowController.swift */,
 				A00000000000000000000123 /* Assets.xcassets */,
 			);
@@ -240,6 +252,8 @@
 				A00000000000000000000144 /* LiveDictationServiceTests.swift */,
 				A00000000000000000000145 /* LiveDictationTestHarness.swift */,
 				A00000000000000000000148 /* AudioFileImportCoordinatorTests.swift */,
+				A0000000000000000000014B /* SpeechTranscriberRouterTests.swift */,
+				A0000000000000000000014C /* CohereTranscriberTests.swift */,
 			);
 			path = VoicanTests;
 			sourceTree = "<group>";
@@ -262,6 +276,7 @@
 			name = Voican;
 			packageProductDependencies = (
 				A00000000000000000000711 /* WhisperKit */,
+				A00000000000000000000712 /* FluidAudio */,
 			);
 			productName = Voican;
 			productReference = A00000000000000000000120 /* Voican.app */;
@@ -316,6 +331,7 @@
 			mainGroup = A00000000000000000000002;
 			packageReferences = (
 				A00000000000000000000701 /* XCRemoteSwiftPackageReference "WhisperKit" */,
+				A00000000000000000000702 /* XCRemoteSwiftPackageReference "FluidAudio" */,
 			);
 			productRefGroup = A00000000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -383,6 +399,8 @@
 				A00000000000000000000242 /* LiveDictationService.swift in Sources */,
 				A00000000000000000000246 /* LiveDeltaNormalizer.swift in Sources */,
 				A00000000000000000000247 /* ImportedAudioTranscription.swift in Sources */,
+				A00000000000000000000249 /* SpeechTranscriberRouter.swift in Sources */,
+				A0000000000000000000024A /* CohereTranscriber.swift in Sources */,
 				A0000000000000000000021C /* SettingsWindowController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -412,6 +430,8 @@
 				A00000000000000000000244 /* LiveDictationServiceTests.swift in Sources */,
 				A00000000000000000000245 /* LiveDictationTestHarness.swift in Sources */,
 				A00000000000000000000248 /* AudioFileImportCoordinatorTests.swift in Sources */,
+				A0000000000000000000024B /* SpeechTranscriberRouterTests.swift in Sources */,
+				A0000000000000000000024C /* CohereTranscriberTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -433,6 +453,16 @@
 				kind = exactVersion;
 				version = 1.1.0;
 			};
+		};
+		A00000000000000000000702 /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FluidInference/FluidAudio";
+			requirement = {
+				kind = exactVersion;
+				version = 0.18.7;
+			};
+			traits = (
+			);
 		};
 /* End XCRemoteSwiftPackageReference section */
 
@@ -482,7 +512,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Voican;
+				INFOPLIST_KEY_CFBundleDisplayName = "Voican Dev";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Voican records microphone audio locally so it can transcribe and insert dictated text.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -491,7 +521,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = io.voican.Voican;
+				PRODUCT_BUNDLE_IDENTIFIER = io.voican.Voican.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -607,6 +637,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A00000000000000000000701 /* XCRemoteSwiftPackageReference "WhisperKit" */;
 			productName = WhisperKit;
+		};
+		A00000000000000000000712 /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000000000000000000702 /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

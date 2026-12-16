@@ -12,7 +12,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let service = harness.makeService()
 
         do {
-            try await service.start()
+            try await service.start(model: .whisperSmall)
             XCTFail("Expected accessibilityDenied to be thrown.")
         } catch let failure as AppFailure {
             XCTAssertEqual(failure, .accessibilityDenied)
@@ -24,11 +24,22 @@ final class LiveDictationServiceTests: XCTestCase {
         XCTAssertEqual(harness.inserterHub.totalInsertCount, 0)
     }
 
+    func testStartStreamsWithTheRequestedModel() async throws {
+        let harness = LiveDictationTestHarness()
+        harness.settings.selectedModel = .cohereNano
+        let service = harness.makeService()
+
+        try await service.start(model: .whisperLargeV3Turbo)
+
+        XCTAssertEqual(harness.streamFactory.requestedModels, [.whisperLargeV3Turbo])
+        await service.stop()
+    }
+
     func testConfirmedDeltasFlowToInserterInOrder() async throws {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
 
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "Hello world.")
@@ -50,7 +61,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await service.stop()
 
         XCTAssertEqual(harness.inserterHub.totalInsertCount, 0)
@@ -60,7 +71,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
 
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "First.")
@@ -83,7 +94,7 @@ final class LiveDictationServiceTests: XCTestCase {
         harness.pasteboard.loadString("original clipboard")
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
 
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "Hello.")
@@ -103,7 +114,7 @@ final class LiveDictationServiceTests: XCTestCase {
         harness.frontmostProvider.next = FakeRunningApplicationToken(bundleIdentifier: "com.example.notes")
 
         let service = harness.makeService()
-        try await service.start()
+        try await service.start(model: .whisperSmall)
 
         // User switches apps mid-session.
         harness.frontmostProvider.next = FakeRunningApplicationToken(bundleIdentifier: "com.example.slack")
@@ -126,7 +137,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "Hi.")
         ])
@@ -142,7 +153,7 @@ final class LiveDictationServiceTests: XCTestCase {
         harness.pasteboard.loadString("original clipboard")
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         let changeCountAtStart = harness.pasteboard.changeCount
 
         await harness.simulateConfirmedSegments([
@@ -163,7 +174,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         let first = [
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "Hello.")
         ]
@@ -182,7 +193,7 @@ final class LiveDictationServiceTests: XCTestCase {
         var deltas: [String] = []
         service.onTranscriptAppended = { deltas.append($0) }
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "Hello.")
         ])
@@ -199,7 +210,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "hello comma")
         ])
@@ -221,7 +232,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "one point")
         ])
@@ -243,7 +254,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "is this working?")
         ])
@@ -256,7 +267,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "hello question")
         ])
@@ -284,7 +295,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "This is me testing.")
         ])
@@ -301,7 +312,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "[ Silence]")
         ])
@@ -318,7 +329,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let harness = LiveDictationTestHarness()
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "hello [ Silence]")
         ])
@@ -339,7 +350,7 @@ final class LiveDictationServiceTests: XCTestCase {
         var failures: [AppFailure] = []
         service.onMidSessionFailure = { failures.append($0) }
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "Hello.")
         ])
@@ -360,7 +371,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let service = harness.makeService()
 
         do {
-            try await service.start()
+            try await service.start(model: .whisperSmall)
             XCTFail("Expected start to throw.")
         } catch let failure as AppFailure {
             if case .transcriptionFailed = failure {
@@ -382,7 +393,7 @@ final class LiveDictationServiceTests: XCTestCase {
         let service = harness.makeService()
 
         do {
-            try await service.start()
+            try await service.start(model: .whisperSmall)
             XCTFail("Expected start to throw.")
         } catch let failure as AppFailure {
             if case .transcriptionFailed = failure {
@@ -409,7 +420,7 @@ final class LiveDictationServiceTests: XCTestCase {
         var failures: [AppFailure] = []
         service.onMidSessionFailure = { failures.append($0) }
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await waitUntilLiveCondition { !failures.isEmpty }
 
         XCTAssertEqual(failures.count, 1)
@@ -426,7 +437,7 @@ final class LiveDictationServiceTests: XCTestCase {
         harness.pasteboard.loadString("original")
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await harness.simulateConfirmedSegments([
             ConfirmedSegmentSnapshot(startTime: 0, endTime: 1, text: "Hello.")
         ])
@@ -448,7 +459,7 @@ final class LiveDictationServiceTests: XCTestCase {
         harness.pasteboard.loadString("original")
         let service = harness.makeService()
 
-        try await service.start()
+        try await service.start(model: .whisperSmall)
         await service.stop()
 
         XCTAssertEqual(
