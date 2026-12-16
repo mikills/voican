@@ -9,7 +9,7 @@ const terminalLines: { text: string; cls: string; prompt?: boolean }[] = [
   },
   { text: "Recording... ████████░░░░", cls: "text-accent-red" },
   {
-    text: "Transcribing with MLX Whisper (local)...",
+    text: "Transcribing with Cohere Transcribe (local)...",
     cls: "text-accent-orange",
   },
   {

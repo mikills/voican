@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 const siteUrl = "https://voican.io";
 const title = "Voican - Private Dictation for macOS";
 const description =
-  "Open-source voice-to-text powered by Whisper. Runs entirely on your Apple Silicon Mac. No cloud. No accounts. No data collection.";
+  "Open-source voice-to-text powered by Cohere Transcribe and Whisper. Runs entirely on your Apple Silicon Mac. No cloud. No accounts. No data collection.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -38,12 +38,12 @@ export const metadata: Metadata = {
     "speech to text",
     "transcription",
     "whisper",
+    "Cohere Transcribe",
     "macOS",
     "privacy",
     "open source",
     "local transcription",
     "Apple Silicon",
-    "MLX Whisper",
     "voice to text",
     "offline dictation",
   ],

@@ -94,6 +94,12 @@ final class ModelLifecycleCoordinator {
         }
     }
 
+    /// Drops a warmup that is still running and loads `model` instead.
+    func restartWarmup(model: ModelChoice) {
+        resetWarmupState()
+        warmup(model: model)
+    }
+
     func awaitWarmupIfNeeded() async {
         if let warmupTask {
             await warmupTask.value

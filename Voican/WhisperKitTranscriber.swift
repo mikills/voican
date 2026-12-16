@@ -12,7 +12,7 @@ protocol SpeechTranscriber: Sendable {
     func cancel() async
 }
 
-actor WhisperKitTranscriber: SpeechTranscriber, LiveStreamTranscriberFactoryProviding {
+actor WhisperKitTranscriber: EngineSpeechTranscriber, LiveStreamTranscriberFactoryProviding {
     func makeLiveStreamTranscriber(
         model: ModelChoice,
         onConfirmedSegments: @escaping LiveConfirmedSegmentsHandler,
@@ -102,18 +102,10 @@ actor WhisperKitTranscriber: SpeechTranscriber, LiveStreamTranscriberFactoryProv
                     "collapsed": "\(baseText != mergedFallbackText)",
                 ]
             )
-            let text = autoPunctuation
-                ? baseText
-                : Self.stripTrailingPunctuation(from: baseText)
-
-            if text.isEmpty {
-                return TranscriptionResult(
-                    text: baseText,
-                    segments: segments
-                )
-            }
-
-            return TranscriptionResult(text: text, segments: segments)
+            return TranscriptionResult(
+                text: TranscriptFormatting.finalText(baseText, autoPunctuation: autoPunctuation),
+                segments: segments
+            )
         }
 
         activeTranscriptionTask = task
@@ -125,6 +117,13 @@ actor WhisperKitTranscriber: SpeechTranscriber, LiveStreamTranscriberFactoryProv
     func cancel() async {
         activeTranscriptionTask?.cancel()
         activeTranscriptionTask = nil
+    }
+
+    func unload() async {
+        guard let existingPipeline = pipeline else { return }
+        pipeline = nil
+        loadedModel = nil
+        await existingPipeline.unloadModels()
     }
 
     private func pipeline(for model: ModelChoice) async throws -> WhisperKit {
@@ -139,7 +138,7 @@ actor WhisperKitTranscriber: SpeechTranscriber, LiveStreamTranscriberFactoryProv
         }
 
         let modelDirectory = AppSettings.resolvedModelDirectory(for: model)
-        guard AppSettings.isValidModelDirectory(modelDirectory) else {
+        guard AppSettings.isValidModelDirectory(modelDirectory, for: model) else {
             throw AppFailure.modelUnavailable(FailureDetails("Expected local model files at \(modelDirectory.path)."))
         }
 
@@ -195,10 +194,7 @@ actor WhisperKitTranscriber: SpeechTranscriber, LiveStreamTranscriberFactoryProv
     }
 
     private static func normalizeWhitespace(_ text: String) -> String {
-        text
-            .split(whereSeparator: \.isWhitespace)
-            .joined(separator: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        TranscriptFormatting.normalizeWhitespace(text)
     }
 
     static func assembledTranscriptText(
@@ -370,13 +366,5 @@ actor WhisperKitTranscriber: SpeechTranscriber, LiveStreamTranscriberFactoryProv
         guard runLength > 1 else { return false }
         let words = normalizeWhitespace(sentence).split(separator: " ")
         return words.count >= 5
-    }
-
-    private static func stripTrailingPunctuation(from text: String) -> String {
-        var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        while let last = result.last, " .!?".contains(last) {
-            result.removeLast()
-        }
-        return result
     }
 }

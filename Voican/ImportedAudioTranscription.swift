@@ -12,7 +12,7 @@ struct AppKitAudioFilePicker: AudioFileChoosing {
     func chooseAudioFile() -> URL? {
         let panel = NSOpenPanel()
         panel.title = "Transcribe Audio File"
-        panel.message = "Choose an audio file to transcribe with your selected local Whisper model."
+        panel.message = "Choose an audio file to transcribe with your selected local model."
         panel.prompt = "Transcribe"
         panel.allowedContentTypes = [.audio]
         panel.allowsMultipleSelection = false

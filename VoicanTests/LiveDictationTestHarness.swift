@@ -81,6 +81,7 @@ final class FakeLiveStreamTranscriberFactory: LiveStreamTranscriberFactoryProvid
     nonisolated(unsafe) var lastHandler: LiveConfirmedSegmentsHandler?
     nonisolated(unsafe) var lastAudioLevelHandler: LiveAudioLevelHandler?
     nonisolated(unsafe) var lastTranscriber: FakeLiveStreamTranscriber?
+    nonisolated(unsafe) var requestedModels: [ModelChoice] = []
     nonisolated(unsafe) var didStart = false
     nonisolated(unsafe) var didStop = false
     nonisolated(unsafe) var makeError: Error?
@@ -93,6 +94,7 @@ final class FakeLiveStreamTranscriberFactory: LiveStreamTranscriberFactoryProvid
         onConfirmedSegments: @escaping LiveConfirmedSegmentsHandler,
         onAudioLevel: @escaping LiveAudioLevelHandler
     ) async throws -> any LiveStreamTranscribing {
+        requestedModels.append(model)
         if let makeError {
             throw makeError
         }
@@ -255,13 +257,14 @@ final class FakeLiveDictationService: LiveDictating {
     var onTranscriptAppended: ((String) -> Void)?
     var onMidSessionFailure: ((AppFailure) -> Void)?
 
-    private(set) var startCallCount = 0
+    private(set) var startedModels: [ModelChoice] = []
+    var startCallCount: Int { startedModels.count }
     private(set) var stopCallCount = 0
     private(set) var cancelCallCount = 0
     var startResult: Result<Void, Error> = .success(())
 
-    func start() async throws {
-        startCallCount += 1
+    func start(model: ModelChoice) async throws {
+        startedModels.append(model)
         try startResult.get()
     }
 

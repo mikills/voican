@@ -164,7 +164,9 @@ final class AppStoreTests: XCTestCase {
     // MARK: - updateSelectedModel resets model warmup state
 
     func testUpdateSelectedModelResetsModelStatusAfterWarmupStarts() async {
-        let store = makeStore()
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.cohereNano, .whisperSmall]
+        let store = makeStore(modelDownloadService: downloadService)
 
         store.warmupModelNow()
         await Task.yield()
@@ -175,7 +177,7 @@ final class AppStoreTests: XCTestCase {
 
     func testWarmupCompletionDoesNotOverwriteStateAfterModelSelectionChanges() async {
         let downloadService = FakeModelDownloadService()
-        downloadService.availableModels = [.whisperSmall, .whisperLargeV3Turbo]
+        downloadService.availableModels = [.cohereNano, .whisperLargeV3Turbo]
         let transcriber = ControlledSpeechTranscriber()
         let store = makeStore(
             transcriber: transcriber,
@@ -186,7 +188,7 @@ final class AppStoreTests: XCTestCase {
         await Task.yield()
 
         store.updateSelectedModel(.whisperLargeV3Turbo)
-        await waitUntil { transcriber.warmupModels == [.whisperSmall, .whisperLargeV3Turbo] }
+        await waitUntil { transcriber.warmupModels == [.cohereNano, .whisperLargeV3Turbo] }
         transcriber.completeWarmup()
         try? await Task.sleep(for: .milliseconds(10))
 
@@ -386,7 +388,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(store.accessibilityPermissionStatus, .denied)
     }
 
-    // MARK: - downloadLargeModel is idempotent when already downloading
+    // MARK: - downloadModel is idempotent when already downloading
 
     func testStartDictationFailsBeforeRecordingWhenSelectedModelIsUnavailable() async {
         let permissionController = FakePermissionController()
@@ -417,7 +419,7 @@ final class AppStoreTests: XCTestCase {
         let transcriber = FakeSpeechTranscriber()
         let inserter = FakeTextInserter()
         let downloadService = FakeModelDownloadService()
-        downloadService.availableModels = [.whisperSmall]
+        downloadService.availableModels = [.cohereNano]
         let recordingURL = try makeTestRecordingURL()
         audioCapture.startRecordingResult = .success(recordingURL)
         audioCapture.stopRecordingResult = .success(recordingURL)
@@ -455,7 +457,7 @@ final class AppStoreTests: XCTestCase {
         permissionController.requestedMicrophoneStatus = .denied
         let audioCapture = MockAudioCapturing()
         let downloadService = FakeModelDownloadService()
-        downloadService.availableModels = [.whisperSmall]
+        downloadService.availableModels = [.cohereNano]
         let store = makeStore(
             permissionController: permissionController,
             audioCapture: audioCapture,
@@ -501,6 +503,123 @@ final class AppStoreTests: XCTestCase {
         XCTAssertGreaterThan(store.recordingMeterLevels.last ?? 0, baselineLevels.last ?? 0)
     }
 
+    func testLiveModeStreamsThroughWhisperWhenSelectedModelCannotStream() async {
+        var settings = AppSettings()
+        settings.insertionMode = .live
+        let liveService = FakeLiveDictationService()
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.cohereNano, .whisperSmall]
+        let store = makeStore(
+            settings: settings,
+            modelDownloadService: downloadService,
+            liveDictationServiceBuilder: { _ in liveService }
+        )
+
+        XCTAssertEqual(store.settings.selectedModel, .cohereNano)
+        store.startDictation(trigger: .menu)
+        await waitUntil { store.phase == .recording }
+
+        XCTAssertEqual(liveService.startedModels, [.whisperSmall])
+    }
+
+    func testLiveModeWithoutAWhisperModelExplainsWhatToDownload() async {
+        var settings = AppSettings()
+        settings.insertionMode = .live
+        let liveService = FakeLiveDictationService()
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.cohereNano]
+        let store = makeStore(
+            settings: settings,
+            modelDownloadService: downloadService,
+            liveDictationServiceBuilder: { _ in liveService }
+        )
+
+        store.startDictation(trigger: .menu)
+        await waitUntil { store.currentErrorDescriptor != nil }
+
+        XCTAssertEqual(store.currentErrorDescriptor, AppErrorMapper.map(.liveModelUnavailable))
+        XCTAssertEqual(liveService.startCallCount, 0)
+    }
+
+    // MARK: - Session model warmup
+
+    func testBootstrapWarmsTheLiveModelWhenSelectedModelCannotStream() async {
+        var settings = AppSettings()
+        settings.insertionMode = .live
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.cohereNano, .whisperSmall]
+        let transcriber = ControlledSpeechTranscriber()
+        let store = makeStore(
+            settings: settings,
+            transcriber: transcriber,
+            modelDownloadService: downloadService
+        )
+
+        store.bootstrapIfNeeded()
+        await waitUntil { !transcriber.warmupModels.isEmpty }
+
+        XCTAssertEqual(transcriber.warmupModels, [.whisperSmall])
+    }
+
+    func testSwitchingToLiveModeWarmsTheLiveModel() async {
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.cohereNano, .whisperSmall, .whisperLargeV3Turbo]
+        let transcriber = ControlledSpeechTranscriber()
+        let store = makeStore(
+            transcriber: transcriber,
+            modelDownloadService: downloadService
+        )
+
+        store.updateInsertionMode(.copyOnly)
+        store.updateInsertionMode(.live)
+        await waitUntil { !transcriber.warmupModels.isEmpty }
+
+        XCTAssertEqual(
+            transcriber.warmupModels, [.whisperLargeV3Turbo],
+            "Only the switch that changes the session model should load a model"
+        )
+    }
+
+    // MARK: - Selected model no longer on disk
+
+    func testBootstrapMovesSelectionToDefaultModelWhenSelectedModelIsGone() {
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.cohereNano]
+        let (store, settingsStore) = makeStoreWithBackingStore(
+            settings: AppSettings(selectedModel: .whisperSmall),
+            modelDownloadService: downloadService
+        )
+
+        store.bootstrapIfNeeded()
+
+        XCTAssertEqual(store.settings.selectedModel, .cohereNano)
+        XCTAssertEqual(settingsStore.load().selectedModel, .cohereNano)
+    }
+
+    func testBootstrapKeepsASelectedModelThatIsOnDisk() {
+        let downloadService = FakeModelDownloadService()
+        downloadService.availableModels = [.cohereNano, .whisperSmall]
+        let store = makeStore(
+            settings: AppSettings(selectedModel: .whisperSmall),
+            modelDownloadService: downloadService
+        )
+
+        store.bootstrapIfNeeded()
+
+        XCTAssertEqual(store.settings.selectedModel, .whisperSmall)
+    }
+
+    func testBootstrapKeepsSelectionWhenDefaultModelIsMissingToo() {
+        let store = makeStore(
+            settings: AppSettings(selectedModel: .whisperSmall),
+            modelDownloadService: FakeModelDownloadService()
+        )
+
+        store.bootstrapIfNeeded()
+
+        XCTAssertEqual(store.settings.selectedModel, .whisperSmall)
+    }
+
     func testSmokeInsertionFailurePathPreservesTranscriptAndShowsError() async throws {
         let permissionController = FakePermissionController()
         permissionController.microphoneStatusValue = .granted
@@ -509,7 +628,7 @@ final class AppStoreTests: XCTestCase {
         let inserter = FakeTextInserter()
         inserter.result = .failure(AppFailure.insertionFailed(FailureDetails("Paste target rejected event.")))
         let downloadService = FakeModelDownloadService()
-        downloadService.availableModels = [.whisperSmall]
+        downloadService.availableModels = [.cohereNano]
         let recordingURL = try makeTestRecordingURL()
         audioCapture.startRecordingResult = .success(recordingURL)
         audioCapture.stopRecordingResult = .success(recordingURL)
@@ -544,47 +663,47 @@ final class AppStoreTests: XCTestCase {
     func testDownloadLargeModelDoesNotStartSecondTask() async {
         let downloadService = FakeModelDownloadService()
         let store = makeStore(modelDownloadService: downloadService)
-        store.downloadLargeModel()
+        store.downloadModel(.whisperLargeV3Turbo)
         await Task.yield()
 
-        store.downloadLargeModel()
+        store.downloadModel(.whisperLargeV3Turbo)
         XCTAssertEqual(downloadService.downloadCallCount, 1)
-        if case .downloading(_) = store.largeModelDownloadStatus {
+        if case .downloading(_) = store.downloadStatus(for: .whisperLargeV3Turbo) {
         } else {
-            XCTFail("Expected large model status to remain downloading, got \(store.largeModelDownloadStatus)")
+            XCTFail("Expected large model status to remain downloading, got \(store.downloadStatus(for: .whisperLargeV3Turbo))")
         }
-        store.cancelLargeModelDownload()
+        store.cancelModelDownload(.whisperLargeV3Turbo)
     }
 
     func testDownloadLargeModelPublishesProgressAndCompletion() async {
         let downloadService = FakeModelDownloadService()
         let store = makeStore(modelDownloadService: downloadService)
 
-        store.downloadLargeModel()
+        store.downloadModel(.whisperLargeV3Turbo)
         await Task.yield()
 
         downloadService.reportProgress(0.42)
         await waitUntil {
-            if case .downloading(let progress) = store.largeModelDownloadStatus {
+            if case .downloading(let progress) = store.downloadStatus(for: .whisperLargeV3Turbo) {
                 return progress == 0.42
             }
             return false
         }
 
         downloadService.completeDownload()
-        await waitUntil { store.largeModelDownloadStatus == .downloaded }
+        await waitUntil { store.downloadStatus(for: .whisperLargeV3Turbo) == .downloaded }
     }
 
-    // MARK: - cancelLargeModelDownload resets status
+    // MARK: - cancelModelDownload resets status
 
     func testCancelLargeModelDownloadResetsStatus() async {
         let downloadService = FakeModelDownloadService()
         let store = makeStore(modelDownloadService: downloadService)
-        store.downloadLargeModel()
+        store.downloadModel(.whisperLargeV3Turbo)
         await Task.yield()
-        store.cancelLargeModelDownload()
+        store.cancelModelDownload(.whisperLargeV3Turbo)
         try? await Task.sleep(for: .milliseconds(10))
         XCTAssertEqual(downloadService.cancelCallCount, 1)
-        XCTAssertEqual(store.largeModelDownloadStatus, .notDownloaded)
+        XCTAssertEqual(store.downloadStatus(for: .whisperLargeV3Turbo), .notDownloaded)
     }
 }

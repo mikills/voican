@@ -6,12 +6,70 @@ import XCTest
 final class AppSettingsStoreTests: XCTestCase {
     func testDefaultModelDirectoryUsesStableOfflineLocation() {
         let path = AppSettings.defaultModelDirectory(for: .whisperLargeV3Turbo).path
+        let appSupportFolder = AppSettings.appSupportFolderName(
+            bundleIdentifier: Bundle.main.bundleIdentifier)
 
         XCTAssertTrue(
             path.hasSuffix(
-                "/Library/Application Support/Voican/models/openai_whisper-large-v3-v20240930_626MB"
+                "/Library/Application Support/\(appSupportFolder)/models/openai_whisper-large-v3-v20240930_626MB"
             )
         )
+    }
+
+    func testDebugBuildsKeepTheirDataApartFromAnInstalledRelease() {
+        XCTAssertEqual(AppSettings.appSupportFolderName(bundleIdentifier: "io.voican.Voican"), "Voican")
+        XCTAssertEqual(
+            AppSettings.appSupportFolderName(bundleIdentifier: "io.voican.Voican.dev"), "Voican Dev")
+        XCTAssertEqual(AppSettings.appSupportFolderName(bundleIdentifier: nil), "Voican")
+    }
+
+    /// The test host is a full app launch. With the release bundle identifier it would treat an
+    /// installed Voican as a duplicate of itself and terminate it.
+    func testTestHostDoesNotShareTheReleaseBundleIdentifier() {
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "io.voican.Voican.dev")
+    }
+
+    func testModelIdentifiersSavedByEarlierVersionsStillDecode() {
+        XCTAssertEqual(ModelChoice(rawValue: "whisperSmall"), .whisperSmall)
+        XCTAssertEqual(ModelChoice(rawValue: "whisperLargeV3Turbo"), .whisperLargeV3Turbo)
+    }
+
+    func testEveryWhisperModelIsListedAsLiveCapable() {
+        XCTAssertEqual(
+            Set(ModelChoice.liveCapableModels),
+            Set(ModelChoice.allCases.filter(\.supportsLiveDictation))
+        )
+    }
+
+    // MARK: - Session model
+
+    func testBatchSessionsUseTheSelectedModel() {
+        var settings = AppSettings(selectedModel: .cohereNano)
+        settings.insertionMode = .pasteIntoActiveApp
+
+        XCTAssertEqual(settings.sessionModel(isAvailable: { _ in false }), .cohereNano)
+    }
+
+    func testLiveSessionsKeepASelectedWhisperModel() {
+        var settings = AppSettings(selectedModel: .whisperSmall)
+        settings.insertionMode = .live
+
+        XCTAssertEqual(settings.sessionModel(isAvailable: { _ in true }), .whisperSmall)
+    }
+
+    func testLiveSessionsFallBackToTheMostAccurateWhisperModelOnDisk() {
+        var settings = AppSettings(selectedModel: .cohereNano)
+        settings.insertionMode = .live
+
+        XCTAssertEqual(settings.sessionModel(isAvailable: { _ in true }), .whisperLargeV3Turbo)
+        XCTAssertEqual(settings.sessionModel(isAvailable: { $0 == .whisperSmall }), .whisperSmall)
+    }
+
+    func testLiveSessionsHaveNoModelWithoutAWhisperModelOnDisk() {
+        var settings = AppSettings(selectedModel: .cohereNano)
+        settings.insertionMode = .live
+
+        XCTAssertNil(settings.sessionModel(isAvailable: { $0 == .cohereNano }))
     }
 
     func testPersistAndReloadSettings() throws {
@@ -103,7 +161,33 @@ final class AppSettingsStoreTests: XCTestCase {
             atPath: tempRoot.appendingPathComponent("generation_config.json").path, contents: Data()
         )
 
-        XCTAssertTrue(AppSettings.isValidModelDirectory(tempRoot))
+        XCTAssertTrue(AppSettings.isValidModelDirectory(tempRoot, for: .whisperSmall))
+        XCTAssertFalse(
+            AppSettings.isValidModelDirectory(tempRoot, for: .cohereNano),
+            "A Whisper folder must not pass as a Cohere model"
+        )
+    }
+
+    func testValidModelDirectoryRequiresCohereAssets() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        for bundleName in ["cohere_encoder_v3.mlmodelc", "cohere_decoder_cache_external_v4.mlmodelc"] {
+            try FileManager.default.createDirectory(
+                at: tempRoot.appendingPathComponent(bundleName, isDirectory: true),
+                withIntermediateDirectories: true
+            )
+        }
+        XCTAssertFalse(
+            AppSettings.isValidModelDirectory(tempRoot, for: .cohereNano),
+            "Missing vocab.json should make the model directory invalid"
+        )
+
+        FileManager.default.createFile(
+            atPath: tempRoot.appendingPathComponent("vocab.json").path, contents: Data()
+        )
+        XCTAssertTrue(AppSettings.isValidModelDirectory(tempRoot, for: .cohereNano))
     }
 
     func testValidModelDirectoryRejectsMissingRequiredAsset() throws {
@@ -129,7 +213,7 @@ final class AppSettingsStoreTests: XCTestCase {
         )
 
         XCTAssertFalse(
-            AppSettings.isValidModelDirectory(tempRoot),
+            AppSettings.isValidModelDirectory(tempRoot, for: .whisperSmall),
             "Missing generation_config.json should make the model directory invalid"
         )
     }

@@ -39,7 +39,7 @@ struct SettingsView: View {
                 .disabled(!store.canImportAudioFile)
 
                 Text(
-                    "Imported files use the selected Whisper model and copy the transcript to the clipboard. No additional transcription model is downloaded."
+                    "Imported files use the selected model and copy the transcript to the clipboard. No additional transcription model is downloaded."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -54,7 +54,7 @@ struct SettingsView: View {
                     )
                 ) {
                     ForEach(ModelChoice.allCases) { model in
-                        if model.requiresDownload && store.largeModelDownloadStatus != .downloaded {
+                        if model.requiresDownload && !isOnDisk(model) {
                             Text("\(model.title) (not downloaded)").tag(model)
                                 .disabled(true)
                         } else {
@@ -67,49 +67,24 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
+                liveModeModelNote
+
                 LabeledContent("Warmup state", value: store.modelStatus.description)
 
                 DisclosureGroup("Downloads and Warmup") {
                     VStack(alignment: .leading, spacing: 10) {
-                        switch store.settings.selectedModel {
-                        case .whisperSmall:
-                            if store.smallModelDownloadStatus != .downloaded {
-                                Text(
-                                    "This build does not currently include the bundled Whisper Small model. Download it once below to enable local transcription."
-                                )
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-
-                                modelDownloadControls(
-                                    title: "Whisper Small",
-                                    status: store.smallModelDownloadStatus,
-                                    downloadTitle: "Download Whisper Small",
-                                    onDownload: store.downloadSmallModel,
-                                    onCancel: store.cancelSmallModelDownload,
-                                    helpText:
-                                        "Packaged releases bundle this model. Local debug builds may need this one-time download."
-                                )
-                            }
-                        case .whisperLargeV3Turbo:
-                            if store.largeModelDownloadStatus != .downloaded {
-                                modelDownloadControls(
-                                    title: "Whisper Large v3 (626 MB)",
-                                    status: store.largeModelDownloadStatus,
-                                    downloadTitle: "Download Large Model",
-                                    onDownload: store.downloadLargeModel,
-                                    onCancel: store.cancelLargeModelDownload
-                                )
-                            }
+                        ForEach(modelsNotOnDisk) { model in
+                            modelDownloadControls(for: model)
                         }
 
-                        Text("Warm up only loads the selected local model into memory. It does not start a download.")
+                        Text("Warm up only loads a local model into memory. It does not start a download.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
                         Button("Warm Up Model Now") {
                             store.warmupModelNow()
                         }
-                        .disabled(!store.isModelAvailable(store.settings.selectedModel))
+                        .disabled(!canWarmUpModel)
                     }
                     .padding(.top, 4)
                 }
@@ -219,18 +194,64 @@ struct SettingsView: View {
         }
     }
 
+    private func isOnDisk(_ model: ModelChoice) -> Bool {
+        store.downloadStatus(for: model) == .downloaded
+    }
+
+    private var isDownloadRunning: Bool {
+        ModelChoice.allCases.contains {
+            if case .downloading = store.downloadStatus(for: $0) { return true }
+            return false
+        }
+    }
+
+    private var modelsNotOnDisk: [ModelChoice] {
+        ModelChoice.allCases.filter { !isOnDisk($0) }
+    }
+
+    /// The model a dictation session would run on right now, when its files are on disk.
+    private var sessionModelOnDisk: ModelChoice? {
+        guard let model = store.settings.sessionModel(isAvailable: isOnDisk), isOnDisk(model) else {
+            return nil
+        }
+        return model
+    }
+
+    private var canWarmUpModel: Bool {
+        sessionModelOnDisk != nil
+    }
+
+    /// Live mode cannot run on Cohere Transcribe, so say which model it uses instead.
     @ViewBuilder
-    private func modelDownloadControls(
-        title: String,
-        status: ModelDownloadStatus,
-        downloadTitle: String,
-        onDownload: @escaping () -> Void,
-        onCancel: @escaping () -> Void,
-        helpText: String? = nil
-    ) -> some View {
+    private var liveModeModelNote: some View {
+        if store.settings.insertionMode == .live, !store.settings.selectedModel.supportsLiveDictation {
+            if let liveModel = sessionModelOnDisk {
+                Text("Live mode streams through Whisper, so live sessions use \(liveModel.title).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(
+                    "Live mode streams through Whisper. Download a Whisper model under Downloads and Warmup to use it."
+                )
+                .font(.caption)
+                .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func modelDownloadControls(for model: ModelChoice) -> some View {
+        let status = store.downloadStatus(for: model)
+
         VStack(alignment: .leading, spacing: 6) {
+            if model == store.settings.selectedModel {
+                Text("The selected model is not on this Mac yet. Download it once to enable local transcription.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+
             HStack {
-                Text(title)
+                Text(model.title)
                     .font(.caption)
                 Spacer()
                 Text(status.description)
@@ -248,16 +269,18 @@ struct SettingsView: View {
                 }
 
                 Button("Cancel Download") {
-                    onCancel()
+                    store.cancelModelDownload(model)
                 }
             } else {
-                Button(downloadTitle) {
-                    onDownload()
+                Button("Download \(model.title)") {
+                    store.downloadModel(model)
                 }
+                // One download runs at a time.
+                .disabled(isDownloadRunning)
             }
 
-            if let helpText {
-                Text(helpText)
+            if let downloadNote = model.downloadNote {
+                Text(downloadNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

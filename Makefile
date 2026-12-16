@@ -7,7 +7,8 @@ DESTINATION := platform=macOS,arch=arm64
 BUILD_DERIVED_DATA := /tmp/VoicanBuildDerived
 TEST_DERIVED_DATA := /tmp/VoicanTestDerived
 APP_PATH := $(BUILD_DERIVED_DATA)/Build/Products/$(CONFIGURATION)/Voican.app
-APP_BINARY_MATCH := Voican.app/Contents/MacOS/Voican
+# Debug builds carry their own bundle ID so they never count as a duplicate of an installed release build.
+DEV_BUNDLE_ID := io.voican.Voican.dev
 STAGED_APP_DIR := $(CURDIR)/.run
 STAGED_APP_PATH := $(STAGED_APP_DIR)/Voican.app
 NOTARY_PROFILE ?= voican-notary
@@ -22,7 +23,7 @@ help:
 	@echo "  make run            Build, stage, restart, and open the app"
 	@echo "  make relaunch       Alias for make open"
 	@echo "  make test           Run the macOS test suite"
-	@echo "  make kill           Stop a running Voican instance"
+	@echo "  make kill           Stop running dev builds (an installed Voican is left alone)"
 	@echo "  make notary-history Show recent Developer ID notarization submissions"
 	@echo ""
 	@echo "One-time notary setup (stores App Store Connect API key in the keychain):"
@@ -46,13 +47,13 @@ stage-app: build
 	rm -rf "$(STAGED_APP_PATH)"
 	ditto "$(APP_PATH)" "$(STAGED_APP_PATH)"
 	# Use a stable designated requirement so TCC permissions can survive local rebuilds.
-	codesign --force --deep --sign - -i io.voican.Voican -r='designated => identifier "io.voican.Voican"' "$(STAGED_APP_PATH)"
+	codesign --force --deep --sign - -i $(DEV_BUNDLE_ID) -r='designated => identifier "$(DEV_BUNDLE_ID)"' "$(STAGED_APP_PATH)"
 	xattr -dr com.apple.provenance "$(STAGED_APP_PATH)" 2>/dev/null || true
 	xattr -dr com.apple.quarantine "$(STAGED_APP_PATH)" 2>/dev/null || true
 
 open:
 	-pkill -f '$(STAGED_APP_PATH)/Contents/MacOS/Voican'
-	-pkill -f '$(APP_BINARY_MATCH)'
+	-pkill -f '$(APP_PATH)/Contents/MacOS/Voican'
 	open -n "$(STAGED_APP_PATH)" --args --show-settings-on-launch
 
 run: stage-app open
@@ -60,6 +61,7 @@ run: stage-app open
 relaunch: open
 
 test:
+	Scripts/bundle-model.sh --check
 	$(XCODEBUILD) \
 		-project $(PROJECT) \
 		-scheme $(SCHEME) \
@@ -70,7 +72,7 @@ test:
 
 kill:
 	-pkill -f '$(STAGED_APP_PATH)/Contents/MacOS/Voican'
-	-pkill Voican
+	-pkill -f '$(APP_PATH)/Contents/MacOS/Voican'
 
 loc:
 	cloc . --exclude-dir=node_modules,dist,build,.git,.next,.run
